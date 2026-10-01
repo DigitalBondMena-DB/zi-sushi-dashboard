@@ -9,6 +9,7 @@ import { IToggleComboOffer } from "../../Interfaces/b-combo/IToggleComboOffer";
 import { IUpdateComboResponse } from "../../Interfaces/b-combo/IUpdateComboResponse";
 import { IUpdateLimitResponse } from "../../Interfaces/b-combo/IUpdateLimitResponse";
 import { IGetAllComboProducts } from "../../Interfaces/b-combo/IGetAllComboProducts";
+import { ICombosActiveTypeResponse } from "../../Interfaces/b-combo/ICombosActiveTypeResponse";
 
 @Injectable({
   providedIn: "root",
@@ -16,8 +17,16 @@ import { IGetAllComboProducts } from "../../Interfaces/b-combo/IGetAllComboProdu
 export class ComboService {
   private http = inject(HttpClient);
 
-  getAllComboOffers(page: number = 1, perPage: number = 10) {
-    return this.http.get<IGetAllComboOffers>(`${WEB_SITE_BASE_URL}combo_index?page=${page}&limit=${perPage}`);
+  getCombosActiveType() {
+    return this.http.get<ICombosActiveTypeResponse>(`${WEB_SITE_BASE_URL}combos/active-type`);
+  }
+
+  getAllComboOffers(page: number = 1, perPage: number = 10, type?: string) {
+    let url = `${WEB_SITE_BASE_URL}combo_index?page=${page}&limit=${perPage}`;
+    if (type) {
+      url += `&type=${type}`;
+    }
+    return this.http.get<IGetAllComboOffers>(url);
   }
 
   getAllComboProducts() {

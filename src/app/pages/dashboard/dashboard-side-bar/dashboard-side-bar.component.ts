@@ -9,6 +9,7 @@ import { DashboardMenuItemsComponent } from '../dashboard-menu-items/dashboard-m
 import { DialogModule } from "primeng/dialog";
 import { ToastModule } from "primeng/toast";
 import { LoyaltyPointsService } from '../../../core/services/f-loyaltypoints/loyalty-points.service';
+import { ComboService } from '../../../core/services/b-combo/combo.service';
 
 @Component({
   selector: 'app-dashboard-side-bar',
@@ -21,6 +22,8 @@ import { LoyaltyPointsService } from '../../../core/services/f-loyaltypoints/loy
 export class DashboardSideBarComponent {
   model: any[] = [];
   loyaltyPointsStatus: boolean = false;
+  isHalfMirrorActive: boolean = false;
+  isOffersActive: boolean = false;
   isAdmin = false;
   constructor(
     public layoutService: DashboardLayoutService,
@@ -29,7 +32,8 @@ export class DashboardSideBarComponent {
     private _Router: Router,
     private _ConfirmationService: ConfirmationService,
     private messageService: MessageService,
-    private _LoyaltyPointsService: LoyaltyPointsService
+    private _LoyaltyPointsService: LoyaltyPointsService,
+    private _comboService: ComboService
   ) { }
   showModal = signal<boolean>(false);
   ngOnInit(): void {
@@ -38,6 +42,7 @@ export class DashboardSideBarComponent {
         this.isAdmin = true;
     }
     this.getLoyaltyPointsStatus();
+    this.getCombosActiveType();
     this.initSideBar();
   }
 
@@ -62,16 +67,24 @@ export class DashboardSideBarComponent {
               icon: 'pi pi-fw pi-bolt',
               routerLink: ['/dashboard/offers/boxes'],
             },
-            {
-              label: 'Half Mirror',
-              icon: 'pi pi-fw pi-percentage',
-              routerLink: ['/dashboard/taxes-services'],
-            },
-            // {
-            //   label: 'Free Choice Offer',
-            //   icon: 'pi pi-fw pi-box',
-            //   routerLink: ['/dashboard/offers/combo'],
-            // },
+            ...(this.isHalfMirrorActive
+              ? [
+                  {
+                    label: 'Half Mirror Offer',
+                    icon: 'pi pi-fw pi-clone',
+                    routerLink: ['/dashboard/offers/half-mirror'],
+                  },
+                ]
+              : []),
+            ...(this.isOffersActive
+              ? [
+                  {
+                    label: 'Free Choice Offer',
+                    icon: 'pi pi-fw pi-box',
+                    routerLink: ['/dashboard/offers/combo'],
+                  },
+                ]
+              : []),
             {
               label: 'Promo Codes',
               icon: 'pi pi-fw pi-qrcode',
@@ -340,5 +353,16 @@ export class DashboardSideBarComponent {
         this.messageService.add({ severity: 'error', summary: 'Error', detail: `failed when ${this.loyaltyPointsStatus ? "activate" : "deactivate"}`, life: 3000 });
       }
     })
+  }
+
+  getCombosActiveType(): void {
+    this._comboService.getCombosActiveType().subscribe({
+      next: (res) => {
+        this.isHalfMirrorActive = Boolean(res.is_half_mirror_active ?? (res.active_type === 'half_mirror'));
+        this.isOffersActive = Boolean(res.is_offers_active ?? (res.active_type === 'free_choice'));
+        this.initSideBar();
+      },
+      error: () => {},
+    });
   }
 }

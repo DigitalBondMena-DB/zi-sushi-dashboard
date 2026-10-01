@@ -266,6 +266,122 @@ export const routes: Routes = [
                 ],
               },
               {
+                path: 'half-mirror',
+                loadComponent: () =>
+                  import(
+                    './pages/dashboard/dashboard-pages/b-dashboard-offers/e-half-mirror-offers/e-half-mirror-offers.component'
+                  ).then((c) => c.EHalfMirrorOffersComponent),
+                data: {
+                  title: 'Zi Sushi',
+                  description: 'Dashboard Page',
+                },
+                children: [
+                  { path: '', redirectTo: 'half-mirror-index', pathMatch: 'full' },
+                  {
+                    path: 'half-mirror-index',
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/e-half-mirror-offers/a-half-mirror-all/a-half-mirror-all.component'
+                      ).then((c) => c.AHalfMirrorAllComponent),
+                    data: {
+                      title: 'Zi Sushi',
+                      description: 'Dashboard Page',
+                    },
+                  },
+                  {
+                    path: 'half-mirror-details/:id',
+                    resolve: { comboOffers: comboDetailsResolver },
+                    runGuardsAndResolvers: 'always',
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/e-half-mirror-offers/b-half-mirror-details/b-half-mirror-details.component'
+                      ).then((c) => c.BHalfMirrorDetailsComponent),
+                    data: {
+                      title: 'Zi Sushi',
+                      description: 'Dashboard Page',
+                    },
+                  },
+                  {
+                    path: 'half-mirror-add',
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/e-half-mirror-offers/c-half-mirror-add/c-half-mirror-add.component'
+                      ).then((c) => c.CHalfMirrorAddComponent),
+                    data: {
+                      title: 'Zi Sushi',
+                      description: 'Dashboard Page',
+                    },
+                    resolve: { category: productsCategoriesResolver },
+                    runGuardsAndResolvers: 'always',
+                  },
+                  {
+                    path: 'half-mirror-edit/:id',
+                    resolve: {
+                      comboOffers: comboDetailsResolver,
+                      category: productsCategoriesResolver,
+                    },
+                    runGuardsAndResolvers: 'always',
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/e-half-mirror-offers/c-half-mirror-add/c-half-mirror-add.component'
+                      ).then((c) => c.CHalfMirrorAddComponent),
+                    data: {
+                      title: 'Zi Sushi',
+                      description: 'Dashboard Page',
+                    },
+                  },
+                  {
+                    path: 'limits-details/:id',
+                    resolve: {
+                      category: productsCategoriesResolver,
+                      products: comboProductsResolver,
+                    },
+                    runGuardsAndResolvers: 'always',
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/e-half-mirror-offers/d-half-mirror-limits-details/d-half-mirror-limits-details.component'
+                      ).then((c) => c.DHalfMirrorLimitsDetailsComponent),
+                    data: {
+                      title: 'Zi Sushi',
+                      description: 'Dashboard Page',
+                    },
+                  },
+                  {
+                    path: 'limits-add/:id',
+                    resolve: {
+                      comboOffers: comboDetailsResolver,
+                      category: productsCategoriesResolver,
+                      products: comboProductsResolver,
+                    },
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/e-half-mirror-offers/e-half-mirror-limits-add/e-half-mirror-limits-add.component'
+                      ).then((c) => c.EHalfMirrorLimitsAddComponent),
+                    data: {
+                      title: 'Zi Sushi',
+                      description: 'Dashboard Page',
+                    },
+                  },
+                  {
+                    path: 'limits-edit/:id',
+                    resolve: {
+                      comboOffers: comboDetailsResolver,
+                      category: productsCategoriesResolver,
+                      products: comboProductsResolver,
+                    },
+                    runGuardsAndResolvers: 'always',
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/e-half-mirror-offers/e-half-mirror-limits-add/e-half-mirror-limits-add.component'
+                      ).then((c) => c.EHalfMirrorLimitsAddComponent),
+                    data: {
+                      title: 'Zi Sushi',
+                      description: 'Dashboard Page',
+                    },
+                  },
+                ],
+              },
+              {
                 path: 'coupons',
                 loadComponent: () =>
                   import(

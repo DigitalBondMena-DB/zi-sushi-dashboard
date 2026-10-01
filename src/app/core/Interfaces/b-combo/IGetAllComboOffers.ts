@@ -27,6 +27,7 @@ export interface ComboData {
   created_at: string;
   updated_at: string;
   limits: Limit[];
+  type?: string;
 }
 
 export interface Limit {
