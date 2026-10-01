@@ -1228,6 +1228,17 @@ export const routes: Routes = [
               description: 'Dashboard Page',
             },
           },
+          {
+            path: 'taxes-services',
+            loadComponent: () =>
+              import(
+                './pages/dashboard/dashboard-pages/n-taxes-services/n-taxes-services.component'
+              ).then((c) => c.NTaxesServicesComponent),
+            data: {
+              title: 'Zi Sushi - Taxes & Services',
+              description: 'Taxes & Services Settings',
+            },
+          },
         ],
       },
     ],

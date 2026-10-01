@@ -62,6 +62,11 @@ export class DashboardSideBarComponent {
               icon: 'pi pi-fw pi-bolt',
               routerLink: ['/dashboard/offers/boxes'],
             },
+            {
+              label: 'Half Mirror',
+              icon: 'pi pi-fw pi-percentage',
+              routerLink: ['/dashboard/taxes-services'],
+            },
             // {
             //   label: 'Free Choice Offer',
             //   icon: 'pi pi-fw pi-box',
@@ -209,10 +214,7 @@ export class DashboardSideBarComponent {
               icon: 'pi pi-fw pi-mobile',
               routerLink: ['/dashboard/app-version'],
             },
-            {
-              label: 'Dashboard Settings',
-              icon: 'pi pi-fw pi-cog',
-            },
+
             {
               label: 'Logout',
               icon: 'pi pi-fw pi-sign-out',
@@ -267,8 +269,9 @@ export class DashboardSideBarComponent {
               routerLink: ['/dashboard/app-version'],
             },
             {
-              label: 'Dashboard Settings',
-              icon: 'pi pi-fw pi-cog',
+              label: 'Taxes & Services',
+              icon: 'pi pi-fw pi-percentage',
+              routerLink: ['/dashboard/taxes-services'],
             },
             {
               label: 'Logout',
