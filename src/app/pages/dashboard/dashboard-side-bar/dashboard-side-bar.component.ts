@@ -20,7 +20,7 @@ import { LoyaltyPointsService } from '../../../core/services/f-loyaltypoints/loy
 })
 export class DashboardSideBarComponent {
   model: any[] = [];
-  loyaltyPointsStatus:boolean = false;
+  loyaltyPointsStatus: boolean = false;
   isAdmin = false;
   constructor(
     public layoutService: DashboardLayoutService,
@@ -29,8 +29,8 @@ export class DashboardSideBarComponent {
     private _Router: Router,
     private _ConfirmationService: ConfirmationService,
     private messageService: MessageService,
-    private _LoyaltyPointsService:LoyaltyPointsService
-  ) {}
+    private _LoyaltyPointsService: LoyaltyPointsService
+  ) { }
   showModal = signal<boolean>(false);
   ngOnInit(): void {
     if (isPlatformBrowser(this._PLATFORM_ID)) {
@@ -62,11 +62,11 @@ export class DashboardSideBarComponent {
               icon: 'pi pi-fw pi-bolt',
               routerLink: ['/dashboard/offers/boxes'],
             },
-            {
-              label: 'Free Choice Offer',
-              icon: 'pi pi-fw pi-box',
-              routerLink: ['/dashboard/offers/combo'],
-            },
+            // {
+            //   label: 'Free Choice Offer',
+            //   icon: 'pi pi-fw pi-box',
+            //   routerLink: ['/dashboard/offers/combo'],
+            // },
             {
               label: 'Promo Codes',
               icon: 'pi pi-fw pi-qrcode',
@@ -80,9 +80,9 @@ export class DashboardSideBarComponent {
             {
               label: 'Loyalty Points',
               icon: 'pi pi-trophy',
-              command: () => {this.handleLoyaltyPoints()},
-              type:"switch",
-              isActiveLoyaltyPoints:this.loyaltyPointsStatus
+              command: () => { this.handleLoyaltyPoints() },
+              type: "switch",
+              isActiveLoyaltyPoints: this.loyaltyPointsStatus
             },
             {
               label: 'Happy Hours',
@@ -293,15 +293,17 @@ export class DashboardSideBarComponent {
 
       accept: () => {
         localStorage.removeItem('user');
+        localStorage.removeItem('token');
+        localStorage.removeItem('access_token');
         this._Router.navigate(['/login']);
       },
-      reject: () => {},
+      reject: () => { },
     });
   }
   handleLoyaltyPoints() {
-  console.log('Loyalty toggled: ');
-  this._ConfirmationService.confirm({
-      message: `Are you you want ${this.loyaltyPointsStatus? 'deactivate':'activate'} loyalty points`,
+    console.log('Loyalty toggled: ');
+    this._ConfirmationService.confirm({
+      message: `Are you you want ${this.loyaltyPointsStatus ? 'deactivate' : 'activate'} loyalty points`,
       header: 'Loyalty points confirmation',
       icon: 'pi pi-exclamation-triangle',
       rejectLabel: 'No',
@@ -312,28 +314,28 @@ export class DashboardSideBarComponent {
         this.changeLoyaltyPointsStatus();
       },
     });
-}
-getLoyaltyPointsStatus():void {
-  this._LoyaltyPointsService.getLoyaltyPointsStatus().subscribe({
-    next:(res) => {
-      this.loyaltyPointsStatus = res.is_active ?? false;
-      this.initSideBar()
-    },
-    error: () => {
-      this.messageService.add({ severity: 'error', summary: 'Error', detail: 'failed when get Loyalty points data', life: 3000 });
-    }
-  })
-}
-changeLoyaltyPointsStatus():void {
-  this._LoyaltyPointsService.toggleLoyaltyPointsStatus().subscribe({
-    next:(res)=>{
-      this.messageService.add({ severity: 'success', summary: 'Confirmed', detail: `Successfully ${this.loyaltyPointsStatus? 'deactivate':'activate'} loyalty points` });
-      this.loyaltyPointsStatus = res.is_active ?? false;
-      this.initSideBar()
-  },
-  error:()=>{
-  this.messageService.add({ severity: 'error', summary: 'Error', detail: `failed when ${this.loyaltyPointsStatus?"activate":"deactivate"}`, life: 3000 });
   }
-})
-}
+  getLoyaltyPointsStatus(): void {
+    this._LoyaltyPointsService.getLoyaltyPointsStatus().subscribe({
+      next: (res) => {
+        this.loyaltyPointsStatus = res.is_active ?? false;
+        this.initSideBar()
+      },
+      error: () => {
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'failed when get Loyalty points data', life: 3000 });
+      }
+    })
+  }
+  changeLoyaltyPointsStatus(): void {
+    this._LoyaltyPointsService.toggleLoyaltyPointsStatus().subscribe({
+      next: (res) => {
+        this.messageService.add({ severity: 'success', summary: 'Confirmed', detail: `Successfully ${this.loyaltyPointsStatus ? 'deactivate' : 'activate'} loyalty points` });
+        this.loyaltyPointsStatus = res.is_active ?? false;
+        this.initSideBar()
+      },
+      error: () => {
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: `failed when ${this.loyaltyPointsStatus ? "activate" : "deactivate"}`, life: 3000 });
+      }
+    })
+  }
 }

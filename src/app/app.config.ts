@@ -27,6 +27,7 @@ import { MessageService } from 'primeng/api';
 import { routes } from './app.routes';
 import { networkInterceptor } from './core/interceptors/is-stable.interceptor';
 import { loadingSpinnerInterceptor } from './core/interceptors/loading-spinner.interceptor';
+import { authInterceptor } from './core/interceptors/auth.interceptor';
 
 const scrollConfig: InMemoryScrollingOptions = {
   scrollPositionRestoration: 'top',
@@ -54,7 +55,7 @@ export const appConfig: ApplicationConfig = {
       closeButton: true,
     }),
     provideHttpClient(
-      withInterceptors([loadingSpinnerInterceptor, networkInterceptor]),
+      withInterceptors([loadingSpinnerInterceptor, authInterceptor, networkInterceptor]),
       withFetch() // for lazy loading
     ),
 

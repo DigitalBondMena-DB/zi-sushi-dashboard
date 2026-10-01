@@ -24,4 +24,5 @@ export interface User {
   verify_status: null;
   created_at: string;
   updated_at: string;
+  access_token?: string;
 }

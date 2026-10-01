@@ -90,7 +90,21 @@ export class LoginComponent {
           if (response.user) {
             this._ToastrService.success("Successfully logged in");
             if (isPlatformBrowser(this._PLATFORM_ID)) {
-              localStorage.setItem("user", JSON.stringify(response.user));
+              const token =
+                response.access_token ||
+                response.token ||
+                response.user?.access_token ||
+                response.user?.token;
+
+              const userData = {
+                ...response.user,
+                access_token: token,
+              };
+
+              localStorage.setItem("user", JSON.stringify(userData));
+              if (token) {
+                localStorage.setItem("token", token);
+              }
             }
             this._Router.navigate(["/dashboard"]);
           }
