@@ -92,14 +92,14 @@ export class AHalfMirrorAllComponent {
 
   // get All Half Mirror Offers
   fetchData() {
-    this.comboService.getAllComboOffers(1, 1000, "half_mirror").subscribe({
+    this.comboService.getAllComboOffers(1, 1000).subscribe({
       next: (response) => {
         this.isLoaded = true;
         const allReturned = response.combos.data || [];
         // Only display items with type: "half_mirror"
         this.allHalfMirrorBoxes = allReturned.filter((ele) => ele.type === "half_mirror");
         this.totalRecords = this.allHalfMirrorBoxes.length;
-        this.comboBoxes = [...this.allHalfMirrorBoxes];
+        this.comboBoxes = this.allHalfMirrorBoxes.slice(0, this.rowsPerPage);
         this.filteredComboBoxes = [...this.comboBoxes];
       },
       error: () => {
@@ -149,31 +149,35 @@ export class AHalfMirrorAllComponent {
   }
 
   loadProducts(page: number, perPage: number) {
-    this.ngxSpinnerService.show("actionsLoader");
+    if (this.allHalfMirrorBoxes.length > 0) {
+      const startIndex = (page - 1) * perPage;
+      this.comboBoxes = this.allHalfMirrorBoxes.slice(startIndex, startIndex + perPage);
+      this.filteredComboBoxes = [...this.comboBoxes];
 
-    this.comboService.getAllComboOffers(page, perPage, "half_mirror").subscribe({
+      if (this.sortField) {
+        this.sortLocally();
+      }
+      if (this.globalFilterValue) {
+        this.filterLocally();
+      }
+      return;
+    }
+
+    this.ngxSpinnerService.show("actionsLoader");
+    this.comboService.getAllComboOffers(1, 1000).subscribe({
       next: (response) => {
         this.ngxSpinnerService.hide("actionsLoader");
         const allReturned = response.combos.data || [];
-        const filtered = allReturned.filter((ele) => ele.type === "half_mirror");
+        this.allHalfMirrorBoxes = allReturned.filter((ele) => ele.type === "half_mirror");
+        this.totalRecords = this.allHalfMirrorBoxes.length;
 
-        // If backend returned mixed types, use local allHalfMirrorBoxes
-        if (allReturned.length > 0 && filtered.length < allReturned.length && this.allHalfMirrorBoxes.length > 0) {
-          const startIndex = (page - 1) * perPage;
-          this.comboBoxes = this.allHalfMirrorBoxes.slice(startIndex, startIndex + perPage);
-        } else {
-          this.comboBoxes = filtered;
-          this.totalRecords = response.combos.total || filtered.length;
-        }
-
+        const startIndex = (page - 1) * perPage;
+        this.comboBoxes = this.allHalfMirrorBoxes.slice(startIndex, startIndex + perPage);
         this.filteredComboBoxes = [...this.comboBoxes];
 
-        // Apply local sorting if a sort field is selected
         if (this.sortField) {
           this.sortLocally();
         }
-
-        // Apply local filtering if there's a filter value
         if (this.globalFilterValue) {
           this.filterLocally();
         }

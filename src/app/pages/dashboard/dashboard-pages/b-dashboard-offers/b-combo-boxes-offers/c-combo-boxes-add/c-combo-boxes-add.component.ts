@@ -57,6 +57,7 @@ export class CComboBoxesAddComponent {
       pieces: [null, Validators.required],
       prices: [null, Validators.required],
       status: [1, Validators.required],
+      type: ['free_choice', Validators.required],
     });
   }
 
@@ -68,6 +69,7 @@ export class CComboBoxesAddComponent {
       this.productId = this.activatedRoute.snapshot.data['comboOffers'].combo.id;
       const product = this.activatedRoute.snapshot.data['comboOffers'];
       this.submitForm.patchValue(product.combo);
+      this.submitForm.get('type')?.setValue(product.combo.type || 'free_choice');
     }
   }
 

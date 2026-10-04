@@ -21,12 +21,8 @@ export class ComboService {
     return this.http.get<ICombosActiveTypeResponse>(`${WEB_SITE_BASE_URL}combos/active-type`);
   }
 
-  getAllComboOffers(page: number = 1, perPage: number = 10, type?: string) {
-    let url = `${WEB_SITE_BASE_URL}combo_index?page=${page}&limit=${perPage}`;
-    if (type) {
-      url += `&type=${type}`;
-    }
-    return this.http.get<IGetAllComboOffers>(url);
+  getAllComboOffers(page: number = 1, perPage: number = 10) {
+    return this.http.get<IGetAllComboOffers>(`${WEB_SITE_BASE_URL}combo_index?page=${page}&limit=${perPage}`);
   }
 
   getAllComboProducts() {

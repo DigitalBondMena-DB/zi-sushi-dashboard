@@ -1,4 +1,4 @@
-@if (comboBoxes.length >0) {
+@if (isLoaded) {
 <div class="card">
   <div class="flex justify-between items-center mb-3">
     <h2 class="text-2xl font-semibold">Free Choice Offer</h2>
@@ -20,7 +20,7 @@
   <!-- pieces and prices -->
   <p-table
     #dt
-    [paginator]="totalRecords"
+    [paginator]="totalRecords > 0"
     [rows]="rowsPerPage"
     [totalRecords]="totalRecords"
     [rowsPerPageOptions]="getPagination()"

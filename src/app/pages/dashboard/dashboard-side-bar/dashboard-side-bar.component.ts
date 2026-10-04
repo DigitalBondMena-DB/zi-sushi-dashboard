@@ -69,21 +69,21 @@ export class DashboardSideBarComponent {
             },
             ...(this.isHalfMirrorActive
               ? [
-                  {
-                    label: 'Half Mirror Offer',
-                    icon: 'pi pi-fw pi-clone',
-                    routerLink: ['/dashboard/offers/half-mirror'],
-                  },
-                ]
+                {
+                  label: 'Half Mirror Offer',
+                  icon: 'pi pi-fw pi-clone',
+                  routerLink: ['/dashboard/offers/half-mirror'],
+                },
+              ]
               : []),
             ...(this.isOffersActive
               ? [
-                  {
-                    label: 'Free Choice Offer',
-                    icon: 'pi pi-fw pi-box',
-                    routerLink: ['/dashboard/offers/combo'],
-                  },
-                ]
+                {
+                  label: 'Free Choice Offer',
+                  icon: 'pi pi-fw pi-box',
+                  routerLink: ['/dashboard/offers/combo'],
+                },
+              ]
               : []),
             {
               label: 'Promo Codes',
@@ -362,7 +362,7 @@ export class DashboardSideBarComponent {
         this.isOffersActive = Boolean(res.is_offers_active ?? (res.active_type === 'free_choice'));
         this.initSideBar();
       },
-      error: () => {},
+      error: () => { },
     });
   }
 }

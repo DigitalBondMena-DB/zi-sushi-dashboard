@@ -1,6 +1,6 @@
 
 const bases = {
-    production: "https://zisushi.com/ziApiDev/api/",
+    production: "https://zisushi.com/zisushitest/api/",
     testing: "https://zisushi.com/ziApiDev/api/",
 };
 

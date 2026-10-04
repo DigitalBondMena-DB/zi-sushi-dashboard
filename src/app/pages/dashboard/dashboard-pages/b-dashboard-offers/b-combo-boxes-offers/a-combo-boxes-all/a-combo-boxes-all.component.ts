@@ -41,7 +41,9 @@ import { ISelectOptions } from "../../../../../../core/Interfaces/core/ISelectOp
 export class AComboBoxesAllComponent {
   comboBoxes: ComboData[] = [];
   filteredComboBoxes: ComboData[] = [];
+  allFreeChoiceBoxes: ComboData[] = [];
   loading = false;
+  isLoaded = false;
 
   // Dropdown
   selectedStatus: string = "";
@@ -80,6 +82,10 @@ export class AComboBoxesAllComponent {
   sortOrder: number = 1;
   globalFilterValue: string = "";
 
+  totalRecords: number = 0;
+  rowsPerPage = 10;
+  currentPage = 1;
+
   ngOnInit() {
     this.initDropDownFilter();
     this.fetchData();
@@ -87,16 +93,23 @@ export class AComboBoxesAllComponent {
 
   // get All Product
   fetchData() {
-    this.comboService.getAllComboOffers().subscribe(
-      (response) => {
-        this.totalRecords = response.combos.total;
-        this.comboBoxes = response.combos.data;
+    this.comboService.getAllComboOffers(1, 1000).subscribe({
+      next: (response) => {
+        this.isLoaded = true;
+        const allReturned = response.combos.data || [];
+        // Only display items with type: "free_choice"
+        this.allFreeChoiceBoxes = allReturned.filter(
+          (ele) => ele.type === "free_choice" || (!ele.type && ele.type !== "half_mirror")
+        );
+        this.totalRecords = this.allFreeChoiceBoxes.length;
+        this.comboBoxes = this.allFreeChoiceBoxes.slice(0, this.rowsPerPage);
         this.filteredComboBoxes = [...this.comboBoxes];
       },
-      () => {
+      error: () => {
+        this.isLoaded = true;
         this.messageService.add({ severity: "error", summary: "Error", detail: "Failed to load Combo Offers" });
-      }
-    );
+      },
+    });
   }
 
   // Toggle Product
@@ -127,9 +140,6 @@ export class AComboBoxesAllComponent {
       });
     }
   }
-  totalRecords: number = 0;
-  rowsPerPage = 10;
-  currentPage = 1;
 
   onPageChange(event: any) {
     this.currentPage = event.first / event.rows + 1;
@@ -138,28 +148,46 @@ export class AComboBoxesAllComponent {
   }
 
   loadProducts(page: number, perPage: number) {
-    this.ngxSpinnerService.show("actionsLoader");
+    if (this.allFreeChoiceBoxes.length > 0) {
+      const startIndex = (page - 1) * perPage;
+      this.comboBoxes = this.allFreeChoiceBoxes.slice(startIndex, startIndex + perPage);
+      this.filteredComboBoxes = [...this.comboBoxes];
 
-    this.comboService.getAllComboOffers(page, perPage).subscribe(
-      (response) => {
+      if (this.sortField) {
+        this.sortLocally();
+      }
+      if (this.globalFilterValue) {
+        this.filterLocally();
+      }
+      return;
+    }
+
+    this.ngxSpinnerService.show("actionsLoader");
+    this.comboService.getAllComboOffers(1, 1000).subscribe({
+      next: (response) => {
         this.ngxSpinnerService.hide("actionsLoader");
-        this.comboBoxes = response.combos.data;
+        const allReturned = response.combos.data || [];
+        this.allFreeChoiceBoxes = allReturned.filter(
+          (ele) => ele.type === "free_choice" || (!ele.type && ele.type !== "half_mirror")
+        );
+        this.totalRecords = this.allFreeChoiceBoxes.length;
+
+        const startIndex = (page - 1) * perPage;
+        this.comboBoxes = this.allFreeChoiceBoxes.slice(startIndex, startIndex + perPage);
         this.filteredComboBoxes = [...this.comboBoxes];
 
-        // Apply local sorting if a sort field is selected
         if (this.sortField) {
           this.sortLocally();
         }
-
-        // Apply local filtering if there's a filter value
         if (this.globalFilterValue) {
           this.filterLocally();
         }
       },
-      () => {
+      error: () => {
+        this.ngxSpinnerService.hide("actionsLoader");
         this.messageService.add({ severity: "error", summary: "Error", detail: "Failed to load Combo Offers" });
-      }
-    );
+      },
+    });
   }
 
   // Add local sorting method
