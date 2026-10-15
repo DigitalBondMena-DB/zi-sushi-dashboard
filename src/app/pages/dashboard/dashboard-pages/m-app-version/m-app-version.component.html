@@ -7,63 +7,84 @@
     <form [formGroup]="versionForm" class="grid md:grid-cols-2 gap-6">
       <div class="flex flex-col">
         <label class="font-medium mb-2">iOS Version</label>
-        <input
-          required
-          type="text"
-          pInputText
-          formControlName="apple_version"
-          placeholder="e.g. 3.2.12"
-          class="p-inputtext-sm w-full"
-        />
+        <input required type="text" pInputText formControlName="apple_version" placeholder="e.g. 3.2.12"
+          class="p-inputtext-sm w-full" />
         @if (versionForm.get('apple_version')?.touched) {
-          @if (versionForm.get('apple_version')?.errors?.['required']) {
-            <div class="p-error mt-1">
-              <small>iOS Version is required.</small>
-            </div>
-          }
-          @if (versionForm.get('apple_version')?.errors?.['pattern']) {
-            <div class="p-error mt-1">
-              <small>Invalid version format. Must be X.Y.Z format (e.g. 3.2.12).</small>
-            </div>
-          }
+        @if (versionForm.get('apple_version')?.errors?.['required']) {
+        <div class="p-error mt-1">
+          <small>iOS Version is required.</small>
+        </div>
+        }
+        @if (versionForm.get('apple_version')?.errors?.['pattern']) {
+        <div class="p-error mt-1">
+          <small>Invalid version format. Must be X.Y.Z format (e.g. 3.2.12).</small>
+        </div>
+        }
         }
       </div>
 
       <div class="flex flex-col">
         <label class="font-medium mb-2">Android Version</label>
-        <input
-          required
-          type="text"
-          pInputText
-          formControlName="android_version"
-          placeholder="e.g. 3.2.12"
-          class="p-inputtext-sm w-full"
-        />
+        <input required type="text" pInputText formControlName="android_version" placeholder="e.g. 3.2.12"
+          class="p-inputtext-sm w-full" />
         @if (versionForm.get('android_version')?.touched) {
-          @if (versionForm.get('android_version')?.errors?.['required']) {
-            <div class="p-error mt-1">
-              <small>Android Version is required.</small>
-            </div>
-          }
-          @if (versionForm.get('android_version')?.errors?.['pattern']) {
-            <div class="p-error mt-1">
-              <small>Invalid version format. Must be X.Y.Z format (e.g. 3.2.12).</small>
-            </div>
-          }
+        @if (versionForm.get('android_version')?.errors?.['required']) {
+        <div class="p-error mt-1">
+          <small>Android Version is required.</small>
+        </div>
         }
+        @if (versionForm.get('android_version')?.errors?.['pattern']) {
+        <div class="p-error mt-1">
+          <small>Invalid version format. Must be X.Y.Z format (e.g. 3.2.12).</small>
+        </div>
+        }
+        }
+      </div>
+
+      <!-- iOS Under Review -->
+      <div class="flex flex-col justify-between p-4 rounded-xl border border-gray-200 bg-gray-50/60 shadow-xs">
+        <div class="flex items-center justify-between mb-3">
+          <label class="font-semibold text-gray-800 flex items-center gap-2">
+            <i class="pi pi-apple text-lg text-gray-700"></i>
+            <span>iOS Under Review</span>
+          </label>
+
+        </div>
+        <p class="text-xs text-gray-500 mb-4">
+          Toggle whether the iOS app is currently under review by Apple. Updates immediately.
+        </p>
+        <div class="flex items-center gap-3">
+          <p-inputSwitch formControlName="ios_under_review" [trueValue]="1" [falseValue]="0"
+            (onChange)="onUnderReviewChange('ios_under_review', $event.checked ? 1 : 0)"></p-inputSwitch>
+
+        </div>
+      </div>
+
+      <!-- Android Under Review -->
+      <div class="flex flex-col justify-between p-4 rounded-xl border border-gray-200 bg-gray-50/60 shadow-xs">
+        <div class="flex items-center justify-between mb-3">
+          <label class="font-semibold text-gray-800 flex items-center gap-2">
+            <i class="pi pi-android text-lg text-green-600"></i>
+            <span>Android Under Review</span>
+          </label>
+
+        </div>
+        <p class="text-xs text-gray-500 mb-4">
+          Toggle whether the Android app is currently under review by Google. Updates immediately.
+        </p>
+        <div class="flex items-center gap-3">
+          <p-inputSwitch formControlName="android_under_review" [trueValue]="1" [falseValue]="0"
+            (onChange)="onUnderReviewChange('android_under_review', $event.checked ? 1 : 0)"></p-inputSwitch>
+
+        </div>
       </div>
     </form>
   </ng-template>
 
   <ng-template pTemplate="footer">
     <div class="flex justify-end gap-3 mt-4">
-      <button
-        pButton
-        label="Save Changes"
-        [disabled]="versionForm.invalid"
-        (click)="saveAppVersion()"
-        class="p-button-success btn-main px-3"
-      ></button>
+      <button pButton label="Save Changes" [disabled]="versionForm.invalid" (click)="saveAppVersion()"
+        class="p-button-success btn-main px-3"></button>
     </div>
   </ng-template>
 </p-card>
