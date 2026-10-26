@@ -1,14 +1,16 @@
 <div class="space-y-6">
   <!-- Page Header -->
   <div class="mb-0">
-    <div class="flex flex-wrap justify-between items-center">
+    <div class="flex flex-wrap justify-between items-center gap-3">
       <div>
         <h2 class="text-2xl font-bold text-gray-800 tracking-tight">
           Limited Time Offers Settings
         </h2>
-        <p class="text-xs text-gray-500 mt-1">
-          Manage recurring schedule, active hours, bilingual content, and live status
-        </p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <p-button routerLink="/dashboard/limited-time-offers/products" label="Offer Products" icon="pi pi-box"
+          styleClass="btn-main text-white font-medium shadow-sm hover:shadow transition-all"></p-button>
       </div>
     </div>
   </div>
@@ -18,12 +20,9 @@
     <div class="card">
       <div class="border-b border-gray-100 pb-3 mb-5">
         <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
-          <i class="pi pi-calendar-plus text-orange-500"></i>
           Schedule & Timing
         </h3>
-        <p class="text-xs text-gray-500 mt-0.5">
-          Configure the monthly recurring day and active operating hours
-        </p>
+
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
@@ -122,12 +121,9 @@
       <!-- Section: Bilingual Titles & Descriptions -->
       <div class="border-b border-gray-100 pb-3 mb-5 mt-4">
         <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
-          <i class="pi pi-globe text-orange-500"></i>
           Bilingual Titles & Descriptions
         </h3>
-        <p class="text-xs text-gray-500 mt-0.5">
-          Enter promotional titles and descriptions in both English and Arabic
-        </p>
+
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">

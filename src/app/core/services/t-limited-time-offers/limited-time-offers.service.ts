@@ -7,6 +7,8 @@ import {
   IToggleLimitedTimeOffersResponse,
   IUpdateLimitedTimeOffersPayload,
 } from '../../Interfaces/t-limited-time-offers/ILimitedTimeOffers';
+import { IGetProductById } from '../../Interfaces/d-products/IGetProductById';
+import { IGetProductsCategories } from '../../Interfaces/d-products/IGetProductsCategories';
 
 @Injectable({
   providedIn: 'root',
@@ -47,4 +49,79 @@ export class LimitedTimeOffersService {
       {}
     );
   }
+
+  /**
+   * List Limited-time Products
+   * GET /api/limited-time-offers/products?page=:page&limit=:limit
+   */
+  getLimitedTimeProducts(page: number = 1, limit: number = 15): Observable<any> {
+    return this.http.get<any>(
+      `${WEB_SITE_BASE_URL}limited-time-offers/products?page=${page}&limit=${limit}`
+    );
+  }
+
+  /**
+   * Create Limited-time Product
+   * POST /api/limited-time-offers/products/store
+   */
+  createLimitedTimeProduct(formData: FormData): Observable<any> {
+    return this.http.post<any>(
+      `${WEB_SITE_BASE_URL}limited-time-offers/products/store`,
+      formData
+    );
+  }
+
+  /**
+   * Get Product Details / Data by ID
+   * GET /api/product_data/:id
+   */
+  getProductById(id: string | number): Observable<IGetProductById> {
+    return this.http.get<IGetProductById>(
+      `${WEB_SITE_BASE_URL}product_data/${id}`
+    );
+  }
+
+  /**
+   * Update Product
+   * POST /api/product_update/:id
+   */
+  updateProduct(id: string | number, formData: FormData): Observable<any> {
+    return this.http.post<any>(
+      `${WEB_SITE_BASE_URL}product_update/${id}`,
+      formData
+    );
+  }
+
+  /**
+   * Soft destroy / disable product
+   * POST /api/product_destroy/:id
+   */
+  destroyProduct(id: string | number): Observable<any> {
+    return this.http.post<any>(
+      `${WEB_SITE_BASE_URL}product_destroy/${id}`,
+      {}
+    );
+  }
+
+  /**
+   * Enable product
+   * POST /api/product_enable/:id
+   */
+  enableProduct(id: string | number): Observable<any> {
+    return this.http.post<any>(
+      `${WEB_SITE_BASE_URL}product_enable/${id}`,
+      {}
+    );
+  }
+
+  /**
+   * Get all categories (including limited time category)
+   * GET /api/getcategory
+   */
+  getCategories(): Observable<IGetProductsCategories> {
+    return this.http.get<IGetProductsCategories>(
+      `${WEB_SITE_BASE_URL}getcategory`
+    );
+  }
 }
+

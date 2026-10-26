@@ -61,6 +61,9 @@ textarea {
   display: block;
   margin-bottom: 10px;
 }
+.p-fileupload input[type="file"] {
+  display: none !important;
+}
 .p-element {
   margin: 0 !important;
   // padding-bottom: 50px !important;

@@ -20,6 +20,7 @@ import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { ToastrService } from 'ngx-toastr';
 import { timer } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { OnlyNumberDirective } from '../../../../../only-number.directive';
 import {
   ILimitedTimeOffersSettings,
@@ -41,6 +42,7 @@ import { LimitedTimeOffersService } from '../../../../../core/services/t-limited
     ToastModule,
     TagModule,
     TooltipModule,
+    RouterLink,
     OnlyNumberDirective,
   ],
   templateUrl: './limited-time-offers-settings.component.html',
