@@ -1355,6 +1355,27 @@ export const routes: Routes = [
               description: 'Taxes & Services Settings',
             },
           },
+          {
+            path: 'limited-time-offers',
+            children: [
+              {
+                path: '',
+                redirectTo: 'settings',
+                pathMatch: 'full',
+              },
+              {
+                path: 'settings',
+                loadComponent: () =>
+                  import(
+                    './pages/dashboard/dashboard-pages/o-limited-time-offers/limited-time-offers-settings/limited-time-offers-settings.component'
+                  ).then((c) => c.LimitedTimeOffersSettingsComponent),
+                data: {
+                  title: 'Zi Sushi - Limited Time Offers Settings',
+                  description: 'Limited Time Offers Settings Page',
+                },
+              },
+            ],
+          },
         ],
       },
     ],

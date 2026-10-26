@@ -107,8 +107,14 @@ export class DashboardSideBarComponent {
               icon: 'pi pi-stopwatch',
               routerLink: ['/dashboard/offers/happy-hours'],
             },
+            {
+              label: 'Limited Time Offers',
+              icon: 'pi pi-fw pi-clock',
+              routerLink: ['/dashboard/limited-time-offers/settings'],
+            },
           ],
         },
+
         {
           label: 'Menu',
           items: [
