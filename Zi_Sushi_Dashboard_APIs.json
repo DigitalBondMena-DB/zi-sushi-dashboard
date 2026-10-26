@@ -1,0 +1,487 @@
+{
+	"info": {
+		"_postman_id": "zi-sushi-dashboard-apis-2026",
+		"name": "Zi Sushi - Dashboard APIs (لوحة التحكم)",
+		"description": "Postman Collection for Zi Sushi Dashboard & Admin APIs, featuring the new dynamic 'Limited-time Offer' (عروض لفترة محدودة) settings, product management, and categories.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Limited-time Offers Control (إعدادات العرض المحدود)",
+			"item": [
+				{
+					"name": "Get Settings (عرض إعدادات العرض الحالية)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/limited-time-offers/settings",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"limited-time-offers",
+								"settings"
+							]
+						},
+						"description": "Returns current settings: day of month (e.g. 25), start time, end time, active status, titles, countdown seconds, and category ID."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Settings (تعديل اليوم والوقت ديناميكياً)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"day_of_month\": 25,\n  \"start_time\": \"14:00\",\n  \"end_time\": \"23:59\",\n  \"is_active\": true,\n  \"title_en\": \"Limited-time Offer\",\n  \"title_ar\": \"عرض لفترة محدودة\",\n  \"description_en\": \"Special limited-time offer available on day 25 of every month!\",\n  \"description_ar\": \"عرض خاص لفترة محدودة متاح يوم 25 من كل شهر!\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/limited-time-offers/settings",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"limited-time-offers",
+								"settings"
+							]
+						},
+						"description": "Dynamically updates the recurring day of the month (1-31), start time (H:i), end time (H:i), titles, descriptions, or upload a banner_image."
+					},
+					"response": []
+				},
+				{
+					"name": "Toggle Offer Status (تفعيل أو تعطيل العرض)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/limited-time-offers/toggle",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"limited-time-offers",
+								"toggle"
+							]
+						},
+						"description": "Toggles the overall active/inactive status (is_active) of the Limited-time Offer feature."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Limited-time Products (إدارة منتجات العرض المحدود)",
+			"item": [
+				{
+					"name": "List Limited-time Products (عرض منتجات العرض المحدود)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/limited-time-offers/products?limit=15",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"limited-time-offers",
+								"products"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "15"
+								}
+							]
+						},
+						"description": "Returns all products assigned to the dedicated Limited-time Offer category, including their piece prices and choices."
+					},
+					"response": []
+				},
+				{
+					"name": "Create Limited-time Product (إضافة منتج للعرض بنفس مدخلات المنتج)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "en_food_name",
+									"value": "Day 25 Volcano Roll",
+									"type": "text"
+								},
+								{
+									"key": "ar_food_name",
+									"value": "فولكانو رول يوم 25",
+									"type": "text"
+								},
+								{
+									"key": "en_ingredients",
+									"value": "Salmon, Spicy Mayo, Crispy Rice, Avocado",
+									"type": "text"
+								},
+								{
+									"key": "ar_ingredients",
+									"value": "سلمون، سبايسي مايونيز، أرز كريسبي، أفوكادو",
+									"type": "text"
+								},
+								{
+									"key": "image",
+									"type": "file",
+									"src": []
+								},
+								{
+									"key": "state",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "price",
+									"value": "220",
+									"type": "text"
+								},
+								{
+									"key": "piece_price_state",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "piece_price_array",
+									"value": "[{\"pieces\":4,\"prices\":120},{\"pieces\":8,\"prices\":220}]",
+									"type": "text"
+								},
+								{
+									"key": "product_choice_state",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "product_choice_array",
+									"value": "[{\"en_name\":\"Spicy Sauce\",\"ar_name\":\"صوص حار\"},{\"en_name\":\"Teriyaki\",\"ar_name\":\"ترياكي\"}]",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/api/limited-time-offers/products/store",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"limited-time-offers",
+								"products",
+								"store"
+							]
+						},
+						"description": "Stores a product and automatically binds it to the Limited-time Offer category. Accepts the exact same input fields as /api/product_store."
+					},
+					"response": []
+				},
+				{
+					"name": "Standard Product Store (إضافة عبر مسار المنتجات العام باختيار القسم)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category_id",
+									"value": "48",
+									"description": "ID of Limited-time Offer category",
+									"type": "text"
+								},
+								{
+									"key": "en_food_name",
+									"value": "Special Limited Box",
+									"type": "text"
+								},
+								{
+									"key": "ar_food_name",
+									"value": "بوكس العرض المحدود",
+									"type": "text"
+								},
+								{
+									"key": "image",
+									"type": "file",
+									"src": []
+								},
+								{
+									"key": "state",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "price",
+									"value": "350",
+									"type": "text"
+								},
+								{
+									"key": "piece_price_state",
+									"value": "0",
+									"type": "text"
+								},
+								{
+									"key": "product_choice_state",
+									"value": "0",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/api/product_store",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"product_store"
+							]
+						},
+						"description": "Standard product creation API where category_id is explicitly set to the Limited-time Offer category ID."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Product Details for Edit (جلب بيانات المنتج للتعديل)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/product_data/{{product_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"product_data",
+								"{{product_id}}"
+							]
+						},
+						"description": "Returns the product, its piece prices, and choices for editing in the dashboard."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Product (تعديل منتج)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "category_id",
+									"value": "48",
+									"type": "text"
+								},
+								{
+									"key": "en_food_name",
+									"value": "Updated Limited Roll",
+									"type": "text"
+								},
+								{
+									"key": "ar_food_name",
+									"value": "رول معدل لفترة محدودة",
+									"type": "text"
+								},
+								{
+									"key": "state",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "price",
+									"value": "240",
+									"type": "text"
+								},
+								{
+									"key": "piece_price_state",
+									"value": "0",
+									"type": "text"
+								},
+								{
+									"key": "product_choice_state",
+									"value": "0",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/api/product_update/{{product_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"product_update",
+								"{{product_id}}"
+							]
+						},
+						"description": "Updates an existing product in the Limited-time Offer category."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Product (حذف منتج)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/product_destroy/{{product_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"product_destroy",
+								"{{product_id}}"
+							]
+						},
+						"description": "Disables / soft destroys a product."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Categories & Metadata (الأقسام والبيانات)",
+			"item": [
+				{
+					"name": "Get Categories (جلب قائمة الأقسام بما فيها العرض المحدود)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/getcategory",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"getcategory"
+							]
+						},
+						"description": "Returns all categories for dropdown selection when creating/editing products, including `is_limited_time` attribute."
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://zisushitest.test",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "zi-mobile-test-token-2026",
+			"type": "string"
+		},
+		{
+			"key": "product_id",
+			"value": "718",
+			"type": "string"
+		}
+	]
+}
