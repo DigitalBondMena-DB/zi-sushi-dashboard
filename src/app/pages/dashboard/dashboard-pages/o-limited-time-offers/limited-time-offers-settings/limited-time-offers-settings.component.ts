@@ -27,6 +27,7 @@ import {
   IUpdateLimitedTimeOffersPayload,
 } from '../../../../../core/Interfaces/t-limited-time-offers/ILimitedTimeOffers';
 import { LimitedTimeOffersService } from '../../../../../core/services/t-limited-time-offers/limited-time-offers.service';
+import { HotBoxOffersTimingComponent } from './components/hot-box-offers-timing/hot-box-offers-timing.component';
 
 @Component({
   selector: 'app-limited-time-offers-settings',
@@ -44,6 +45,7 @@ import { LimitedTimeOffersService } from '../../../../../core/services/t-limited
     TooltipModule,
     RouterLink,
     OnlyNumberDirective,
+    HotBoxOffersTimingComponent,
   ],
   templateUrl: './limited-time-offers-settings.component.html',
   styleUrl: './limited-time-offers-settings.component.scss',

@@ -3,8 +3,10 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { WEB_SITE_BASE_URL } from '../../constants/WEB_SITE_BASE_UTL';
 import {
+  IHotBoxOffersResponse,
   ILimitedTimeOffersResponse,
   IToggleLimitedTimeOffersResponse,
+  IUpdateHotBoxOfferPayload,
   IUpdateLimitedTimeOffersPayload,
 } from '../../Interfaces/t-limited-time-offers/ILimitedTimeOffers';
 import { IGetProductById } from '../../Interfaces/d-products/IGetProductById';
@@ -121,6 +123,30 @@ export class LimitedTimeOffersService {
   getCategories(): Observable<IGetProductsCategories> {
     return this.http.get<IGetProductsCategories>(
       `${WEB_SITE_BASE_URL}getcategory`
+    );
+  }
+
+  /**
+   * Fetch Hot Box Offers
+   * GET /api/hot-box-offers
+   */
+  getHotBoxOffers(): Observable<IHotBoxOffersResponse> {
+    return this.http.get<IHotBoxOffersResponse>(
+      `${WEB_SITE_BASE_URL}hot-box-offers`
+    );
+  }
+
+  /**
+   * Update Hot Box Offer timing and dates
+   * POST /api/hot-box-offers/update/:id
+   */
+  updateHotBoxOffer(
+    id: number | string = 1,
+    payload: IUpdateHotBoxOfferPayload
+  ): Observable<any> {
+    return this.http.post<any>(
+      `${WEB_SITE_BASE_URL}hot-box-offers/update/${id}`,
+      payload
     );
   }
 }

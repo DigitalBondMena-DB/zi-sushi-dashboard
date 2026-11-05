@@ -48,3 +48,32 @@ export interface IToggleLimitedTimeOffersResponse {
   status?: boolean | string;
   [key: string]: any;
 }
+
+export interface IHotBoxOffer {
+  id: number;
+  discount_percentage: number;
+  start_time: string;
+  end_time: string;
+  is_active: boolean | number;
+  title_en: string | null;
+  title_ar: string | null;
+  dates: string[];
+  [key: string]: any;
+}
+
+export interface IHotBoxOffersResponse {
+  success: boolean;
+  offers: IHotBoxOffer[];
+  message?: string;
+  [key: string]: any;
+}
+
+export interface IUpdateHotBoxOfferPayload {
+  apply_to: string;
+  discount_percentage: number;
+  from_date: string;
+  to_date: string;
+  start_time: string;
+  end_time: string;
+  is_active: boolean;
+}
