@@ -58,16 +58,26 @@ export class LNotificationsComponent {
 
     this.notificationsService
       .sendNotifications(notificationData)
-      .subscribe(() => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Sent',
-          detail: 'Notification Sent successfully',
-        });
-        timer(500).subscribe(() =>
-          this.ngxSpinnerService.hide('actionsLoader')
-        );
-        this.notificationForm.reset();
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Sent',
+            detail: 'Notification Sent successfully',
+          });
+          timer(500).subscribe(() =>
+            this.ngxSpinnerService.hide('actionsLoader')
+          );
+          this.notificationForm.reset();
+        },
+        error: (error) => {
+          this.ngxSpinnerService.hide('actionsLoader');
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: error?.error?.message || error?.message || 'Failed to send notification',
+          });
+        },
       });
   }
 }
