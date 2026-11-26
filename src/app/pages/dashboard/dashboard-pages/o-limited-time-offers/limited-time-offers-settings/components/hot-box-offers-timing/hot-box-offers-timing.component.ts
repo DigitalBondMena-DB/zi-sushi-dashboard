@@ -72,11 +72,13 @@ export class HotBoxOffersTimingComponent implements OnInit {
   // Range Picker Modal
   showRangeModal: boolean = false;
   rangeDates: Date[] = [];
+  excludedDates: Date[] = [];
 
   isLoading: boolean = false;
   isSaving: boolean = false;
 
   constructor() {
+    this.initExcludedDates();
     this.hotBoxForm = this.fb.group(
       {
         start_time: [
@@ -133,6 +135,65 @@ export class HotBoxOffersTimingComponent implements OnInit {
   }
 
   /**
+   * Initialize excluded day 25 dates for PrimeNG disabledDates
+   */
+  private initExcludedDates(): void {
+    const list: Date[] = [];
+    for (let year = 2024; year <= 2030; year++) {
+      for (let month = 0; month < 12; month++) {
+        list.push(new Date(year, month, 25));
+      }
+    }
+    this.excludedDates = list;
+  }
+
+  /**
+   * Check if a Date object is excluded (all Fridays or day 25 of any month)
+   */
+  isExcludedDate(date: Date | null | undefined): boolean {
+    if (!date) return false;
+    return date.getDay() === 5 || date.getDate() === 25;
+  }
+
+  /**
+   * Check if a PrimeNG calendar template date object is excluded
+   */
+  isExcludedDateObj(date: { year: number; month: number; day: number } | null | undefined): boolean {
+    if (!date) return false;
+    const d = new Date(date.year, date.month, date.day);
+    return d.getDay() === 5 || date.day === 25;
+  }
+
+  /**
+   * Reason why a date is excluded
+   */
+  getExcludedReason(date: { year: number; month: number; day: number }): string {
+    if (!date) return '';
+    const d = new Date(date.year, date.month, date.day);
+    const isFriday = d.getDay() === 5;
+    const is25th = date.day === 25;
+    if (isFriday && is25th) return 'Excluded: Friday & Day 25';
+    if (isFriday) return 'Excluded: Friday';
+    if (is25th) return 'Excluded: Day 25';
+    return '';
+  }
+
+  /**
+   * Tooltip text for days in the calendar
+   */
+  getDateTooltip(date: { year: number; month: number; day: number }): string {
+    if (this.isExcludedDateObj(date)) {
+      return this.getExcludedReason(date);
+    }
+    if (this.isDateActive(date)) {
+      const m = String(date.month + 1).padStart(2, '0');
+      const d = String(date.day).padStart(2, '0');
+      return `Active Hot Box Offer: ${date.year}-${m}-${d}`;
+    }
+    return '';
+  }
+
+  /**
    * Format time string to HH:mm
    */
   formatTime(time: string | undefined | null): string {
@@ -171,7 +232,8 @@ export class HotBoxOffersTimingComponent implements OnInit {
   }
 
   /**
-   * Generate an array of YYYY-MM-DD date strings between start and end inclusive
+   * Generate an array of YYYY-MM-DD date strings between start and end inclusive,
+   * strictly excluding all Fridays and the 25th of any month.
    */
   generateDatesRange(start: Date, end: Date): string[] {
     const dates: string[] = [];
@@ -179,7 +241,9 @@ export class HotBoxOffersTimingComponent implements OnInit {
     const last = new Date(end.getFullYear(), end.getMonth(), end.getDate());
 
     while (current <= last) {
-      dates.push(this.formatDateString(current));
+      if (!this.isExcludedDate(current)) {
+        dates.push(this.formatDateString(current));
+      }
       current.setDate(current.getDate() + 1);
     }
     return dates;
@@ -207,7 +271,11 @@ export class HotBoxOffersTimingComponent implements OnInit {
             end_time: this.formatTime(offer.end_time) || '17:00',
           });
 
-          this.datesList = offer.dates || [];
+          // Filter out any Friday or 25th date that might come from API
+          this.datesList = (offer.dates || []).filter(
+            (d) => !this.isExcludedDate(this.parseDateString(d))
+          );
+
           if (this.datesList.length > 0) {
             this.fromDate = this.datesList[0];
             this.toDate = this.datesList[this.datesList.length - 1];
@@ -260,20 +328,27 @@ export class HotBoxOffersTimingComponent implements OnInit {
       '2026-11-29', '2026-11-30',
     ];
 
-    this.datesList = defaultDates;
-    this.fromDate = defaultDates[0];
-    this.toDate = defaultDates[defaultDates.length - 1];
-    this.activeDatesSet = new Set(defaultDates);
-    this.selectedDates = defaultDates.map((d) => this.parseDateString(d));
+    // Ensure all Fridays and day 25 are excluded
+    const filteredDates = defaultDates.filter(
+      (d) => !this.isExcludedDate(this.parseDateString(d))
+    );
+
+    this.datesList = filteredDates;
+    this.fromDate = filteredDates[0];
+    this.toDate = filteredDates[filteredDates.length - 1];
+    this.activeDatesSet = new Set(filteredDates);
+    this.selectedDates = filteredDates.map((d) => this.parseDateString(d));
     this.defaultCalendarDate = this.selectedDates[0];
     this.hotBoxForm.markAsPristine();
   }
 
   /**
    * Check if a specific date in PrimeNG calendar template is active
+   * (never true if the date is excluded)
    */
   isDateActive(date: { year: number; month: number; day: number }): boolean {
     if (!date) return false;
+    if (this.isExcludedDateObj(date)) return false;
     const month = String(date.month + 1).padStart(2, '0');
     const day = String(date.day).padStart(2, '0');
     const key = `${date.year}-${month}-${day}`;
@@ -304,10 +379,14 @@ export class HotBoxOffersTimingComponent implements OnInit {
   }
 
   /**
-   * Check if range selection in modal is complete (both start and end dates picked)
+   * Check if range selection in modal is complete and start/end dates are not excluded
    */
   isRangeValid(): boolean {
-    return !!(this.rangeDates && this.rangeDates[0] && this.rangeDates[1]);
+    if (!this.rangeDates || !this.rangeDates[0] || !this.rangeDates[1]) return false;
+    const start = this.rangeDates[0];
+    const end = this.rangeDates[1];
+    if (this.isExcludedDate(start) || this.isExcludedDate(end)) return false;
+    return true;
   }
 
   /**
@@ -329,14 +408,31 @@ export class HotBoxOffersTimingComponent implements OnInit {
   }
 
   /**
-   * Calculate number of days in the selected range
+   * Calculate number of active offer days in the selected range (excluding Fridays and 25th)
    */
   getRangeDaysCount(): number {
     if (!this.rangeDates || !this.rangeDates[0] || !this.rangeDates[1]) return 0;
-    const diffTime = Math.abs(
-      this.rangeDates[1].getTime() - this.rangeDates[0].getTime()
+    return this.generateDatesRange(this.rangeDates[0], this.rangeDates[1]).length;
+  }
+
+  /**
+   * Calculate number of excluded days in the selected range (Fridays and 25th)
+   */
+  getRangeExcludedDaysCount(): number {
+    if (!this.rangeDates || !this.rangeDates[0] || !this.rangeDates[1]) return 0;
+    const start = new Date(
+      this.rangeDates[0].getFullYear(),
+      this.rangeDates[0].getMonth(),
+      this.rangeDates[0].getDate()
     );
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+    const end = new Date(
+      this.rangeDates[1].getFullYear(),
+      this.rangeDates[1].getMonth(),
+      this.rangeDates[1].getDate()
+    );
+    const diffTime = Math.abs(end.getTime() - start.getTime());
+    const totalDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+    return totalDays - this.getRangeDaysCount();
   }
 
   /**
@@ -464,7 +560,10 @@ export class HotBoxOffersTimingComponent implements OnInit {
       end_time: this.formatTime(this.rawOffer.end_time) || '17:00',
     });
 
-    this.datesList = this.rawOffer.dates || [];
+    const rawDates = this.rawOffer.dates || [];
+    this.datesList = rawDates.filter(
+      (d) => !this.isExcludedDate(this.parseDateString(d))
+    );
     if (this.datesList.length > 0) {
       this.fromDate = this.datesList[0];
       this.toDate = this.datesList[this.datesList.length - 1];
