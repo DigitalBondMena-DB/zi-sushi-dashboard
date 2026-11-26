@@ -1,6 +1,7 @@
 export interface ILimitedTimeOffersSettings {
   id?: number;
-  day_of_month: number;
+  day_of_month?: number;
+  days_of_month?: number[];
   start_time: string;
   end_time: string;
   is_active: boolean | number | string;
@@ -16,9 +17,12 @@ export interface ILimitedTimeOffersSettings {
 }
 
 export interface ILimitedTimeOffersResponse {
+  success?: boolean;
   data?: ILimitedTimeOffersSettings;
   settings?: ILimitedTimeOffersSettings;
+  details?: ILimitedTimeOffersSettings;
   day_of_month?: number;
+  days_of_month?: number[];
   start_time?: string;
   end_time?: string;
   is_active?: boolean | number | string;
@@ -30,7 +34,8 @@ export interface ILimitedTimeOffersResponse {
 }
 
 export interface IUpdateLimitedTimeOffersPayload {
-  day_of_month: number;
+  days_of_month: number[];
+  day_of_month?: number;
   start_time: string;
   end_time: string;
   is_active: boolean | number | string;

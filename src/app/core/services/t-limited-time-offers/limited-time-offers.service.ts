@@ -42,6 +42,28 @@ export class LimitedTimeOffersService {
   }
 
   /**
+   * Add days incrementally to Limited-time Offer schedule
+   * POST /api/limited-time-offers/days
+   */
+  addDays(days_of_month: number[]): Observable<any> {
+    return this.http.post<any>(
+      `${WEB_SITE_BASE_URL}limited-time-offers/days`,
+      { days_of_month }
+    );
+  }
+
+  /**
+   * Remove days incrementally from Limited-time Offer schedule
+   * POST /api/limited-time-offers/days/remove
+   */
+  removeDays(days_of_month: number[]): Observable<any> {
+    return this.http.post<any>(
+      `${WEB_SITE_BASE_URL}limited-time-offers/days/remove`,
+      { days_of_month }
+    );
+  }
+
+  /**
    * Toggle the overall active/inactive status (is_active) in real-time
    * POST /api/limited-time-offers/toggle
    */

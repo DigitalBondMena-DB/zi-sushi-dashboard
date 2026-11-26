@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, Input, OnInit } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -73,6 +73,26 @@ export class HotBoxOffersTimingComponent implements OnInit {
   showRangeModal: boolean = false;
   rangeDates: Date[] = [];
   excludedDates: Date[] = [];
+  private ltoDaysList: number[] = [25];
+  private ltoDaysSet: Set<number> = new Set([25]);
+
+  @Input()
+  set ltoDays(days: number[] | null | undefined) {
+    const valid = Array.isArray(days)
+      ? Array.from(
+        new Set(
+          days
+            .map((d) => Number(d))
+            .filter((d) => Number.isInteger(d) && d >= 1 && d <= 31)
+        )
+      ).sort((a, b) => a - b)
+      : [];
+
+    this.ltoDaysList = valid.length > 0 ? valid : [25];
+    this.ltoDaysSet = new Set(this.ltoDaysList);
+    this.initExcludedDates();
+    this.refreshDisplayedDates();
+  }
 
   isLoading: boolean = false;
   isSaving: boolean = false;
@@ -135,24 +155,49 @@ export class HotBoxOffersTimingComponent implements OnInit {
   }
 
   /**
-   * Initialize excluded day 25 dates for PrimeNG disabledDates
+   * Initialize excluded LTO days for PrimeNG disabledDates
    */
   private initExcludedDates(): void {
     const list: Date[] = [];
     for (let year = 2024; year <= 2030; year++) {
       for (let month = 0; month < 12; month++) {
-        list.push(new Date(year, month, 25));
+        for (const day of this.ltoDaysList) {
+          const d = new Date(year, month, day);
+          // Skip invalid calendar dates (e.g. Feb 30/31) so they don't overflow into next month
+          if (d.getMonth() === month) {
+            list.push(d);
+          }
+        }
       }
     }
     this.excludedDates = list;
   }
 
   /**
-   * Check if a Date object is excluded (all Fridays or day 25 of any month)
+   * Re-filter active dates when excluded LTO days change
+   */
+  private refreshDisplayedDates(): void {
+    const sourceDates = this.rawOffer?.dates || this.datesList;
+    if (!sourceDates || sourceDates.length === 0) return;
+
+    this.datesList = sourceDates.filter(
+      (d) => !this.isExcludedDate(this.parseDateString(d))
+    );
+    this.activeDatesSet = new Set(this.datesList);
+    this.selectedDates = this.datesList.map((d) => this.parseDateString(d));
+    if (this.datesList.length > 0) {
+      this.fromDate = this.datesList[0];
+      this.toDate = this.datesList[this.datesList.length - 1];
+      this.defaultCalendarDate = this.selectedDates[0];
+    }
+  }
+
+  /**
+   * Check if a Date object is excluded (all Fridays or any configured LTO day of month)
    */
   isExcludedDate(date: Date | null | undefined): boolean {
     if (!date) return false;
-    return date.getDay() === 5 || date.getDate() === 25;
+    return date.getDay() === 5 || this.ltoDaysSet.has(date.getDate());
   }
 
   /**
@@ -161,7 +206,7 @@ export class HotBoxOffersTimingComponent implements OnInit {
   isExcludedDateObj(date: { year: number; month: number; day: number } | null | undefined): boolean {
     if (!date) return false;
     const d = new Date(date.year, date.month, date.day);
-    return d.getDay() === 5 || date.day === 25;
+    return d.getDay() === 5 || this.ltoDaysSet.has(date.day);
   }
 
   /**
@@ -171,11 +216,21 @@ export class HotBoxOffersTimingComponent implements OnInit {
     if (!date) return '';
     const d = new Date(date.year, date.month, date.day);
     const isFriday = d.getDay() === 5;
-    const is25th = date.day === 25;
-    if (isFriday && is25th) return 'Excluded: Friday & Day 25';
+    const isLtoDay = this.ltoDaysSet.has(date.day);
+    if (isFriday && isLtoDay) return `Excluded: Friday & Limited-Time Day (${date.day})`;
     if (isFriday) return 'Excluded: Friday';
-    if (is25th) return 'Excluded: Day 25';
+    if (isLtoDay) return `Excluded: Limited-Time Day (${date.day})`;
     return '';
+  }
+
+  /**
+   * Formatted label of excluded LTO days for UI legend and hints
+   */
+  getExcludedDaysLabel(): string {
+    if (this.ltoDaysList.length === 1) {
+      return `Day ${this.ltoDaysList[0]}`;
+    }
+    return `Days ${this.ltoDaysList.join(', ')}`;
   }
 
   /**

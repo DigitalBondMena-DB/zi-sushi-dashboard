@@ -91,7 +91,8 @@
             <span>Active Offer Calendar</span>
           </h4>
           <p class="text-xs text-gray-500 mt-0.5">
-            Days with active Hot Box discounts are highlighted on the calendar (All Fridays and day 25 are excluded).
+            Days with active Hot Box discounts are highlighted on the calendar (All Fridays and {{
+            getExcludedDaysLabel() }} are excluded).
           </p>
         </div>
 
@@ -163,7 +164,7 @@
           <div class="flex items-center gap-2">
             <span
               class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-red-100 border border-red-300 text-red-500 font-bold text-[11px] leading-none">&times;</span>
-            <span class="font-medium text-red-600">Excluded (Fridays & Day 25)</span>
+            <span class="font-medium text-red-600">Excluded (Fridays & {{ getExcludedDaysLabel() }})</span>
           </div>
         </div>
       </div>
@@ -191,7 +192,8 @@
       range.
       <span class="text-red-500 block mt-1 font-medium">
         <i class="pi pi-info-circle text-[11px] mr-1"></i>
-        All Fridays and the 25th of each month are automatically excluded from the offer.
+        All Fridays and Limited-Time Offer {{ getExcludedDaysLabel() }} of each month are automatically excluded from
+        the offer.
       </span>
     </p>
 
@@ -231,7 +233,7 @@
           {{ getRangeDaysCount() }} day(s)
           @if (getRangeExcludedDaysCount() > 0) {
           <span class="text-xs font-normal text-gray-500 ml-1">
-            ({{ getRangeExcludedDaysCount() }} excluded: Fridays & Day 25)
+            ({{ getRangeExcludedDaysCount() }} excluded: Fridays & {{ getExcludedDaysLabel() }})
           </span>
           }
         </span>

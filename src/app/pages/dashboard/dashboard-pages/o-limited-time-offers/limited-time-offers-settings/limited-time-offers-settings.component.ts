@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, inject, OnInit, ViewChild } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -21,7 +21,6 @@ import { TooltipModule } from 'primeng/tooltip';
 import { ToastrService } from 'ngx-toastr';
 import { timer } from 'rxjs';
 import { RouterLink } from '@angular/router';
-import { OnlyNumberDirective } from '../../../../../only-number.directive';
 import {
   ILimitedTimeOffersSettings,
   IUpdateLimitedTimeOffersPayload,
@@ -44,7 +43,6 @@ import { HotBoxOffersTimingComponent } from './components/hot-box-offers-timing/
     TagModule,
     TooltipModule,
     RouterLink,
-    OnlyNumberDirective,
     HotBoxOffersTimingComponent,
   ],
   templateUrl: './limited-time-offers-settings.component.html',
@@ -64,18 +62,19 @@ export class LimitedTimeOffersSettingsComponent implements OnInit {
   isSaving: boolean = false;
   isLoading: boolean = false;
   rawSettings: ILimitedTimeOffersSettings | null = null;
+  selectedLtoDays: number[] = [25];
+  isDaysDropdownOpen: boolean = false;
+
+  @ViewChild('daysDropdownRef') daysDropdownRef?: ElementRef<HTMLElement>;
+
+  readonly monthDays: number[] = Array.from({ length: 31 }, (_, i) => i + 1);
 
   constructor() {
     this.settingsForm = this.fb.group(
       {
-        day_of_month: [
-          25,
-          [
-            Validators.required,
-            Validators.min(1),
-            Validators.max(31),
-            Validators.pattern(/^[0-9]+$/),
-          ],
+        days_of_month: [
+          [25],
+          [Validators.required, this.nonEmptyDaysValidator],
         ],
         start_time: [
           '14:00',
@@ -149,6 +148,115 @@ export class LimitedTimeOffersSettingsComponent implements OnInit {
     this.settingsForm.get('end_time')?.valueChanges.subscribe(() => {
       this.settingsForm.updateValueAndValidity({ emitEvent: false });
     });
+  }
+
+  /**
+   * Validator to ensure at least one valid day (1 - 31) is selected
+   */
+  nonEmptyDaysValidator(control: AbstractControl): ValidationErrors | null {
+    const val = control.value;
+    if (!Array.isArray(val) || val.length === 0) {
+      return { emptyDays: true };
+    }
+    const hasInvalid = val.some((d) => {
+      const num = Number(d);
+      return !Number.isInteger(num) || num < 1 || num > 31;
+    });
+    return hasInvalid ? { invalidDayRange: true } : null;
+  }
+
+  /**
+   * Normalize days array: deduplicate, convert to integers, and sort ascending
+   */
+  private normalizeDays(days: unknown): number[] {
+    if (!Array.isArray(days)) return [];
+    const valid = days
+      .map((d) => Number(d))
+      .filter((d) => Number.isInteger(d) && d >= 1 && d <= 31);
+    return Array.from(new Set(valid)).sort((a, b) => a - b);
+  }
+
+  /**
+   * Extract days_of_month from settings response, falling back to legacy day_of_month
+   */
+  private extractDaysOfMonth(
+    data: ILimitedTimeOffersSettings | null | undefined,
+    res?: any
+  ): number[] {
+    const fromData = this.normalizeDays(data?.days_of_month);
+    if (fromData.length > 0) return fromData;
+
+    const fromDetails = this.normalizeDays(res?.details?.days_of_month);
+    if (fromDetails.length > 0) return fromDetails;
+
+    const legacyDay = Number(data?.day_of_month ?? res?.details?.day_of_month);
+    if (Number.isInteger(legacyDay) && legacyDay >= 1 && legacyDay <= 31) {
+      return [legacyDay];
+    }
+
+    return [25];
+  }
+
+  /**
+   * Toggle dropdown open/closed
+   */
+  toggleDaysDropdown(): void {
+    this.isDaysDropdownOpen = !this.isDaysDropdownOpen;
+    if (!this.isDaysDropdownOpen) {
+      this.settingsForm.get('days_of_month')?.markAsTouched();
+    }
+  }
+
+  /**
+   * Close dropdown when clicking outside
+   */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.isDaysDropdownOpen) return;
+    const target = event.target as Node | null;
+    if (target && !this.daysDropdownRef?.nativeElement.contains(target)) {
+      this.isDaysDropdownOpen = false;
+      this.settingsForm.get('days_of_month')?.markAsTouched();
+    }
+  }
+
+  /**
+   * Formatted display text for the dropdown input
+   */
+  get selectedDaysDisplay(): string {
+    const days = this.selectedDays;
+    return days.length > 0 ? days.join(', ') : '';
+  }
+
+  /**
+   * Sorted list of currently selected days of the month
+   */
+  get selectedDays(): number[] {
+    return this.normalizeDays(this.settingsForm.get('days_of_month')?.value);
+  }
+
+  /**
+   * Check whether a specific day (1 - 31) is selected
+   */
+  isDaySelected(day: number): boolean {
+    return this.selectedDays.includes(day);
+  }
+
+  /**
+   * Toggle a day in the month-day calendar dropdown
+   */
+  toggleDay(day: number): void {
+    const current = new Set(this.selectedDays);
+    if (current.has(day)) {
+      current.delete(day);
+    } else {
+      current.add(day);
+    }
+    const updated = Array.from(current).sort((a, b) => a - b);
+    const control = this.settingsForm.get('days_of_month');
+    control?.setValue(updated);
+    control?.markAsDirty();
+    control?.markAsTouched();
   }
 
   /**
@@ -238,12 +346,15 @@ export class LimitedTimeOffersSettingsComponent implements OnInit {
 
         this.isActive = Boolean(
           data?.is_active === true ||
-            data?.is_active === 1 ||
-            (typeof data?.is_active === 'string' && data?.is_active === '1')
+          data?.is_active === 1 ||
+          (typeof data?.is_active === 'string' && data?.is_active === '1')
         );
 
+        const days = this.extractDaysOfMonth(data, res);
+        this.selectedLtoDays = days;
+
         this.settingsForm.patchValue({
-          day_of_month: data?.day_of_month ?? 25,
+          days_of_month: days,
           start_time: this.formatTime(data?.start_time) || '14:00',
           end_time: this.formatTime(data?.end_time) || '23:59',
           title_en: data?.title_en || '',
@@ -295,8 +406,8 @@ export class LimitedTimeOffersSettingsComponent implements OnInit {
         if (res && res.is_active !== undefined) {
           this.isActive = Boolean(
             res.is_active === true ||
-              res.is_active === 1 ||
-              String(res.is_active) === '1'
+            res.is_active === 1 ||
+            String(res.is_active) === '1'
           );
         }
 
@@ -359,8 +470,9 @@ export class LimitedTimeOffersSettingsComponent implements OnInit {
     }
 
     const formVal = this.settingsForm.value;
+    const normalizedDays = this.normalizeDays(formVal.days_of_month);
     const payload: IUpdateLimitedTimeOffersPayload = {
-      day_of_month: Number(formVal.day_of_month),
+      days_of_month: normalizedDays,
       start_time: formVal.start_time,
       end_time: formVal.end_time,
       is_active: this.isActive,
@@ -377,6 +489,31 @@ export class LimitedTimeOffersSettingsComponent implements OnInit {
     this.limitedOffersService.updateSettings(payload).subscribe({
       next: (res) => {
         this.isSaving = false;
+        const savedData = (res?.data || res?.settings) as
+          | ILimitedTimeOffersSettings
+          | undefined;
+        const savedDays = this.normalizeDays(savedData?.days_of_month);
+        const finalDays = savedDays.length > 0 ? savedDays : normalizedDays;
+
+        this.selectedLtoDays = finalDays;
+        if (savedData) {
+          this.rawSettings = {
+            ...this.rawSettings,
+            ...savedData,
+            days_of_month: finalDays,
+          };
+        } else if (this.rawSettings) {
+          this.rawSettings = {
+            ...this.rawSettings,
+            days_of_month: finalDays,
+          };
+        }
+
+        this.settingsForm.patchValue(
+          { days_of_month: finalDays },
+          { emitEvent: false }
+        );
+
         const successMsg =
           res?.message || 'Limited Time Offers settings saved successfully!';
 
@@ -420,8 +557,10 @@ export class LimitedTimeOffersSettingsComponent implements OnInit {
    */
   resetForm(): void {
     if (!this.rawSettings) return;
+    const days = this.extractDaysOfMonth(this.rawSettings);
+    this.selectedLtoDays = days;
     this.settingsForm.patchValue({
-      day_of_month: this.rawSettings.day_of_month ?? 25,
+      days_of_month: days,
       start_time: this.formatTime(this.rawSettings.start_time) || '14:00',
       end_time: this.formatTime(this.rawSettings.end_time) || '23:59',
       title_en: this.rawSettings.title_en || '',
