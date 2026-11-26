@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { ApplicationRef, inject, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
@@ -19,7 +19,10 @@ import {
   TimeoutError,
 } from 'rxjs';
 
-const NO_RETRY_APIS = [
+export const SKIP_TIMEOUT = new HttpContextToken<boolean>(() => false);
+export const SKIP_RETRY = new HttpContextToken<boolean>(() => false);
+
+export const NO_RETRY_APIS = [
   'signup',
   'signin',
   'resetUserCode',
@@ -28,6 +31,11 @@ const NO_RETRY_APIS = [
   'deleteuseraccount',
   'updateUserProfile',
   'vouchers',
+  'sendAllUsersNotification',
+];
+
+export const NO_TIMEOUT_APIS = [
+  'sendAllUsersNotification',
 ];
 
 // Create subjects to track network status and control background retries
@@ -40,9 +48,13 @@ export const networkInterceptor: HttpInterceptorFn = (req, next) => {
   const _Router = inject(Router);
   const toastrService = inject(ToastrService);
 
-  const shouldSkipRetry = NO_RETRY_APIS.some((endpoint) =>
-    req.url.includes(endpoint)
-  );
+  const shouldSkipRetry =
+    req.context.get(SKIP_RETRY) ||
+    NO_RETRY_APIS.some((endpoint) => req.url.includes(endpoint));
+
+  const shouldSkipTimeout =
+    req.context.get(SKIP_TIMEOUT) ||
+    NO_TIMEOUT_APIS.some((endpoint) => req.url.includes(endpoint));
 
   const MAX_RETRIES = 3;
   const RETRY_DELAY = 2000; // 2 seconds delay between retries
@@ -72,7 +84,7 @@ export const networkInterceptor: HttpInterceptorFn = (req, next) => {
     );
   };
 
-  return next(req).pipe(
+  const request$ = next(req).pipe(
     shouldSkipRetry
       ? catchError((error: HttpErrorResponse) => throwError(() => error))
       : retryWhen((errors) =>
@@ -152,7 +164,14 @@ export const networkInterceptor: HttpInterceptorFn = (req, next) => {
           timeout(10000)
         );
       }
-    }),
+    })
+  );
+
+  if (shouldSkipTimeout) {
+    return request$;
+  }
+
+  return request$.pipe(
     timeout(PENDING_TIMEOUT),
     catchError((error: any) => {
       if (error instanceof TimeoutError) {
