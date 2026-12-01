@@ -1,8 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { WEB_SITE_BASE_URL } from '../../constants/WEB_SITE_BASE_UTL';
-import { IGetAllComboProducts } from '../../Interfaces/b-combo/IGetAllComboProducts';
+import { IGetAllProducts } from '../../Interfaces/d-products/IGetAllProducts';
 import { IGetProductsCategories } from '../../Interfaces/d-products/IGetProductsCategories';
 import {
   ICustomOfferDetailsResponse,
@@ -13,6 +13,13 @@ import {
   IToggleCustomOfferResponse,
   IToggleZiExclusiveResponse,
 } from '../../Interfaces/u-custom-offers/ICustomOffers';
+
+export interface IProductsQueryParams {
+  categoryId: number;
+  page: number;
+  limit: number;
+  search?: string;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -82,12 +89,18 @@ export class CustomOffersService {
     );
   }
 
-  getProductsByCategories(
-    categoryIds: number[]
-  ): Observable<IGetAllComboProducts> {
-    const query = categoryIds.length > 0 ? `?category_ids=${categoryIds.join(',')}` : '';
-    return this.http.get<IGetAllComboProducts>(
-      `${WEB_SITE_BASE_URL}getallproducts${query}`
+  getProductsByCategory(
+    queryParams: IProductsQueryParams
+  ): Observable<IGetAllProducts> {
+    const params = new HttpParams()
+      .set('category_ids', String(queryParams.categoryId))
+      .set('page', String(queryParams.page))
+      .set('limit', String(queryParams.limit))
+      .set('search', (queryParams.search ?? '').trim());
+
+    return this.http.get<IGetAllProducts>(
+      `${WEB_SITE_BASE_URL}getallproducts`,
+      { params }
     );
   }
 }

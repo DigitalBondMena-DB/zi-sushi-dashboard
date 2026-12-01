@@ -232,36 +232,7 @@ export class ACustomOffersAllComponent implements OnInit {
 
 
 
-  private deleteOffer(offer: ICustomOffer): void {
-    this.ngxSpinnerService.show('actionsLoader');
-    this.customOffersService
-      .deleteOffer(offer.id)
-      .pipe(
-        finalize(() => {
-          timer(200).subscribe(() =>
-            this.ngxSpinnerService.hide('actionsLoader')
-          );
-        })
-      )
-      .subscribe({
-        next: (res) => {
-          this.offers = this.offers.filter((item) => item.id !== offer.id);
-          this.applyFilters();
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Deleted',
-            detail: res.message || 'Offer deleted successfully.',
-          });
-        },
-        error: (err) => {
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: err?.error?.message || 'Failed to delete offer.',
-          });
-        },
-      });
-  }
+
 
   formatTime(time: string | null | undefined): string {
     if (!time) return '--:--';
@@ -282,10 +253,18 @@ export class ACustomOffersAllComponent implements OnInit {
           .map((d) => WEEKDAY_SHORT[d] ?? String(d));
         return days.length ? `Weekdays: ${days.join(', ')}` : 'Weekdays';
       }
-      case 'month_day':
-        return offer.day_of_month
-          ? `Monthly: Day ${offer.day_of_month}`
+      case 'month_day': {
+        const monthDays = Array.isArray(offer.days_of_month)
+          ? offer.days_of_month.slice().sort((a, b) => a - b)
+          : Array.isArray(offer.day_of_month)
+          ? offer.day_of_month.slice().sort((a, b) => a - b)
+          : typeof offer.day_of_month === 'number'
+          ? [offer.day_of_month]
+          : [];
+        return monthDays.length > 0
+          ? `Monthly: ${monthDays.join(', ')}`
           : 'Monthly';
+      }
       case 'date':
         return offer.start_date ? `Date: ${offer.start_date}` : 'Single Date';
       case 'range':

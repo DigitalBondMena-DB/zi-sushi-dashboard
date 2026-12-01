@@ -1,6 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormBuilder,
@@ -18,8 +26,21 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { ToastModule } from 'primeng/toast';
-import { finalize, forkJoin, of, timer } from 'rxjs';
-import { Product } from '../../../../../../core/Interfaces/b-combo/IGetAllComboProducts';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  EMPTY,
+  finalize,
+  forkJoin,
+  map,
+  of,
+  Subject,
+  switchMap,
+  tap,
+  timer,
+} from 'rxjs';
+import { productsData } from '../../../../../../core/Interfaces/d-products/IGetAllProducts';
 import { Category } from '../../../../../../core/Interfaces/d-products/IGetProductsCategories';
 import {
   CustomOfferScheduleType,
@@ -39,6 +60,25 @@ interface ScheduleModeOption {
   label: string;
   value: CustomOfferScheduleType;
   icon: string;
+}
+
+interface ICategoryProductsCache {
+  items: productsData[];
+  currentPage: number;
+  lastPage: number;
+  total: number;
+}
+
+interface IProductsFetchQuery {
+  categoryId: number;
+  page: number;
+  search: string;
+  append: boolean;
+}
+
+interface ISearchTrigger {
+  categoryId: number;
+  search: string;
 }
 
 @Component({
@@ -67,6 +107,10 @@ export class BCustomOfferFormComponent implements OnInit {
   private router = inject(Router);
   private ngxSpinnerService = inject(NgxSpinnerService);
   private messageService = inject(MessageService);
+  private destroyRef = inject(DestroyRef);
+
+  @ViewChild('productsScrollContainer')
+  productsScrollContainer?: ElementRef<HTMLElement>;
 
   offerForm!: FormGroup;
   isEditMode = false;
@@ -80,9 +124,20 @@ export class BCustomOfferFormComponent implements OnInit {
   productSearchTerm = '';
   activeCategoryId: number | null = null;
 
-  private productsByCategory = new Map<number, Product[]>();
-  private excludedProductCategoryMap = new Map<number, number>();
-  private loadingCategoryIds = new Set<number>();
+  readonly productsLimit = 15;
+  activeProducts: productsData[] = [];
+  currentPage = 1;
+  lastPage = 1;
+  totalProducts = 0;
+  isLoadingProducts = false;
+  isLoadingMoreProducts = false;
+  productsLoadError: string | null = null;
+  private lastFailedQuery: IProductsFetchQuery | null = null;
+
+  private categoryProductsCache = new Map<number, ICategoryProductsCache>();
+  private productCategoryMap = new Map<number, number>();
+  private productsQuery$ = new Subject<IProductsFetchQuery | null>();
+  private searchSubject$ = new Subject<ISearchTrigger>();
 
   readonly scheduleModes: ScheduleModeOption[] = [
     { label: 'Weekdays', value: 'weekdays', icon: 'pi pi-calendar' },
@@ -105,6 +160,7 @@ export class BCustomOfferFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.initForm();
+    this.setupProductsStreams();
     this.offerId = this.route.snapshot.paramMap.get('id');
     this.isEditMode = Boolean(this.offerId);
     this.loadInitialData();
@@ -137,7 +193,7 @@ export class BCustomOfferFormComponent implements OnInit {
         ],
         schedule_type: ['weekdays' as CustomOfferScheduleType, Validators.required],
         days: [[] as number[]],
-        day_of_month: [null as number | null],
+        days_of_month: [[] as number[]],
         start_date: [''],
         end_date: [''],
         start_time: [
@@ -233,11 +289,19 @@ export class BCustomOfferFormComponent implements OnInit {
   private patchOfferData(offer: ICustomOffer): void {
     const categoryIds = (offer.categories || []).map((c) => c.category_id);
     const excludedProductIds = (offer.excluded_products || []).map((p) => {
-      this.excludedProductCategoryMap.set(p.product_id, p.category_id);
+      this.productCategoryMap.set(p.product_id, p.category_id);
       return p.product_id;
     });
 
     this.applyScheduleValidators(offer.schedule_type);
+
+    const monthDays = Array.isArray(offer.days_of_month)
+      ? [...offer.days_of_month]
+      : Array.isArray(offer.day_of_month)
+      ? [...offer.day_of_month]
+      : typeof offer.day_of_month === 'number'
+      ? [offer.day_of_month]
+      : [];
 
     this.offerForm.patchValue({
       title_en: offer.title_en ?? '',
@@ -245,7 +309,7 @@ export class BCustomOfferFormComponent implements OnInit {
       discount_percentage: offer.discount_percentage ?? null,
       schedule_type: offer.schedule_type ?? 'weekdays',
       days: Array.isArray(offer.days) ? [...offer.days] : [],
-      day_of_month: offer.day_of_month ?? null,
+      days_of_month: monthDays,
       start_date: offer.start_date ?? '',
       end_date: offer.end_date ?? '',
       start_time: this.formatTimeToHHmm(offer.start_time) || '00:00',
@@ -258,8 +322,7 @@ export class BCustomOfferFormComponent implements OnInit {
     });
 
     if (categoryIds.length > 0) {
-      this.activeCategoryId = categoryIds[0];
-      this.fetchProductsForCategories(categoryIds);
+      this.switchActiveCategory(categoryIds[0]);
     }
 
     this.offerForm.markAsPristine();
@@ -267,23 +330,19 @@ export class BCustomOfferFormComponent implements OnInit {
 
   private applyScheduleValidators(mode: CustomOfferScheduleType): void {
     const daysCtrl = this.offerForm.get('days');
-    const dayOfMonthCtrl = this.offerForm.get('day_of_month');
+    const daysOfMonthCtrl = this.offerForm.get('days_of_month');
     const startDateCtrl = this.offerForm.get('start_date');
     const endDateCtrl = this.offerForm.get('end_date');
 
     daysCtrl?.clearValidators();
-    dayOfMonthCtrl?.clearValidators();
+    daysOfMonthCtrl?.clearValidators();
     startDateCtrl?.clearValidators();
     endDateCtrl?.clearValidators();
 
     if (mode === 'weekdays') {
       daysCtrl?.setValidators([this.nonEmptyArrayValidator]);
     } else if (mode === 'month_day') {
-      dayOfMonthCtrl?.setValidators([
-        Validators.required,
-        Validators.min(1),
-        Validators.max(31),
-      ]);
+      daysOfMonthCtrl?.setValidators([this.nonEmptyArrayValidator]);
     } else if (mode === 'date') {
       startDateCtrl?.setValidators([Validators.required]);
     } else if (mode === 'range') {
@@ -292,7 +351,7 @@ export class BCustomOfferFormComponent implements OnInit {
     }
 
     daysCtrl?.updateValueAndValidity({ emitEvent: false });
-    dayOfMonthCtrl?.updateValueAndValidity({ emitEvent: false });
+    daysOfMonthCtrl?.updateValueAndValidity({ emitEvent: false });
     startDateCtrl?.updateValueAndValidity({ emitEvent: false });
     endDateCtrl?.updateValueAndValidity({ emitEvent: false });
     this.offerForm.updateValueAndValidity({ emitEvent: false });
@@ -317,30 +376,37 @@ export class BCustomOfferFormComponent implements OnInit {
   }
 
   toggleWeekday(dayValue: number): void {
-    const current = new Set(this.selectedWeekdays);
-    if (current.has(dayValue)) {
-      current.delete(dayValue);
+    this.toggleNumericControlValue('days', dayValue);
+  }
+
+  get selectedMonthDays(): number[] {
+    return (this.offerForm.get('days_of_month')?.value as number[]) || [];
+  }
+
+  isMonthDaySelected(day: number): boolean {
+    return this.selectedMonthDays.includes(day);
+  }
+
+  toggleMonthDay(day: number): void {
+    this.toggleNumericControlValue('days_of_month', day);
+  }
+
+  private toggleNumericControlValue(
+    controlName: 'days' | 'days_of_month',
+    value: number
+  ): void {
+    const ctrl = this.offerForm.get(controlName);
+    const current = new Set((ctrl?.value as number[]) || []);
+    if (current.has(value)) {
+      current.delete(value);
     } else {
-      current.add(dayValue);
+      current.add(value);
     }
     const sorted = Array.from(current).sort((a, b) => a - b);
-    const ctrl = this.offerForm.get('days');
     ctrl?.setValue(sorted);
     ctrl?.markAsDirty();
     ctrl?.markAsTouched();
-    this.clearServerError('days');
-  }
-
-  get selectedMonthDay(): number | null {
-    return this.offerForm.get('day_of_month')?.value ?? null;
-  }
-
-  selectMonthDay(day: number): void {
-    const ctrl = this.offerForm.get('day_of_month');
-    ctrl?.setValue(day);
-    ctrl?.markAsDirty();
-    ctrl?.markAsTouched();
-    this.clearServerError('day_of_month');
+    this.clearServerError(controlName);
   }
 
   // Categories & Excluded Products helpers
@@ -367,23 +433,119 @@ export class BCustomOfferFormComponent implements OnInit {
     return this.categories.find((c) => c.id === this.activeCategoryId) || null;
   }
 
-  get isActiveCategoryProductsLoading(): boolean {
-    return (
-      this.activeCategoryId !== null &&
-      this.loadingCategoryIds.has(this.activeCategoryId)
-    );
+  get hasMoreProducts(): boolean {
+    return this.currentPage < this.lastPage;
   }
 
-  get activeCategoryProducts(): Product[] {
-    if (this.activeCategoryId === null) return [];
-    const list = this.productsByCategory.get(this.activeCategoryId) || [];
-    const query = this.productSearchTerm.trim().toLowerCase();
-    if (!query) return list;
-    return list.filter(
-      (product) =>
-        product.en_food_name.toLowerCase().includes(query) ||
-        product.ar_food_name.toLowerCase().includes(query)
-    );
+  private setupProductsStreams(): void {
+    this.productsQuery$
+      .pipe(
+        tap((query) => {
+          this.productsLoadError = null;
+          if (!query) {
+            this.isLoadingProducts = false;
+            this.isLoadingMoreProducts = false;
+            return;
+          }
+          if (query.append) {
+            this.isLoadingMoreProducts = true;
+          } else {
+            this.isLoadingProducts = true;
+          }
+        }),
+        switchMap((query) => {
+          if (!query) {
+            return EMPTY;
+          }
+          return this.customOffersService
+            .getProductsByCategory({
+              categoryId: query.categoryId,
+              page: query.page,
+              limit: this.productsLimit,
+              search: query.search,
+            })
+            .pipe(
+              map((res) => ({ res, query, error: null as unknown })),
+              catchError((err) => of({ res: null, query, error: err }))
+            );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(({ res, query, error }) => {
+        this.isLoadingProducts = false;
+        this.isLoadingMoreProducts = false;
+
+        if (error || !res?.products) {
+          this.lastFailedQuery = query;
+          this.productsLoadError = 'Failed to load products. Please try again.';
+          return;
+        }
+
+        this.lastFailedQuery = null;
+        const pageData = res.products;
+        const incoming = Array.isArray(pageData.data) ? pageData.data : [];
+
+        incoming.forEach((product) => {
+          this.productCategoryMap.set(
+            product.id,
+            Number(product.category_id ?? query.categoryId)
+          );
+        });
+
+        if (query.append) {
+          const existingIds = new Set(this.activeProducts.map((p) => p.id));
+          const uniqueIncoming = incoming.filter((p) => !existingIds.has(p.id));
+          this.activeProducts = [...this.activeProducts, ...uniqueIncoming];
+        } else {
+          this.activeProducts = incoming;
+        }
+
+        this.currentPage = Number(pageData.current_page || query.page);
+        this.lastPage = Number(pageData.last_page || this.currentPage);
+        this.totalProducts = Number(pageData.total ?? this.activeProducts.length);
+
+        if (!query.search.trim()) {
+          this.categoryProductsCache.set(query.categoryId, {
+            items: this.activeProducts,
+            currentPage: this.currentPage,
+            lastPage: this.lastPage,
+            total: this.totalProducts,
+          });
+        }
+      });
+
+    this.searchSubject$
+      .pipe(
+        debounceTime(350),
+        distinctUntilChanged(
+          (a, b) => a.categoryId === b.categoryId && a.search === b.search
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(({ categoryId, search }) => {
+        if (this.activeCategoryId !== categoryId) return;
+        this.resetScrollPosition();
+
+        if (!search) {
+          const cached = this.categoryProductsCache.get(categoryId);
+          if (cached) {
+            this.restoreFromCache(cached);
+            this.productsQuery$.next(null);
+            return;
+          }
+        }
+
+        this.activeProducts = [];
+        this.currentPage = 1;
+        this.lastPage = 1;
+        this.totalProducts = 0;
+        this.productsQuery$.next({
+          categoryId,
+          page: 1,
+          search,
+          append: false,
+        });
+      });
   }
 
   isCategorySelected(categoryId: number): boolean {
@@ -392,20 +554,17 @@ export class BCustomOfferFormComponent implements OnInit {
 
   onCategoryCheckboxChange(category: Category, checked: boolean): void {
     const selected = new Set(this.selectedCategoryIds);
+    let nextActiveCategoryId = this.activeCategoryId;
 
     if (checked) {
       selected.add(category.id);
-      this.activeCategoryId = category.id;
-      this.productSearchTerm = '';
-      if (!this.productsByCategory.has(category.id)) {
-        this.fetchProductsForCategories([category.id]);
-      }
+      nextActiveCategoryId = category.id;
     } else {
       selected.delete(category.id);
       this.removeExcludedProductsForCategory(category.id);
       if (this.activeCategoryId === category.id) {
         const remaining = Array.from(selected);
-        this.activeCategoryId = remaining.length > 0 ? remaining[0] : null;
+        nextActiveCategoryId = remaining.length > 0 ? remaining[0] : null;
       }
     }
 
@@ -415,6 +574,10 @@ export class BCustomOfferFormComponent implements OnInit {
     ctrl?.markAsTouched();
     this.clearServerError('category_ids');
     this.serverMessageError = null;
+
+    if (checked || this.activeCategoryId !== nextActiveCategoryId) {
+      this.switchActiveCategory(nextActiveCategoryId);
+    }
   }
 
   focusCategory(category: Category): void {
@@ -422,11 +585,8 @@ export class BCustomOfferFormComponent implements OnInit {
       this.onCategoryCheckboxChange(category, true);
       return;
     }
-    this.activeCategoryId = category.id;
-    this.productSearchTerm = '';
-    if (!this.productsByCategory.has(category.id)) {
-      this.fetchProductsForCategories([category.id]);
-    }
+    if (this.activeCategoryId === category.id) return;
+    this.switchActiveCategory(category.id);
   }
 
   toggleSelectAllCategories(): void {
@@ -434,16 +594,12 @@ export class BCustomOfferFormComponent implements OnInit {
     if (this.selectedCategoryIds.length === this.categories.length) {
       ctrl?.setValue([]);
       this.offerForm.get('excluded_product_ids')?.setValue([]);
-      this.activeCategoryId = null;
+      this.switchActiveCategory(null);
     } else {
       const allIds = this.categories.map((c) => c.id);
       ctrl?.setValue(allIds);
-      if (allIds.length > 0) {
-        this.activeCategoryId = this.activeCategoryId ?? allIds[0];
-        const missingIds = allIds.filter((id) => !this.productsByCategory.has(id));
-        if (missingIds.length > 0) {
-          this.fetchProductsForCategories(missingIds);
-        }
+      if (allIds.length > 0 && this.activeCategoryId === null) {
+        this.switchActiveCategory(allIds[0]);
       }
     }
     ctrl?.markAsDirty();
@@ -452,63 +608,130 @@ export class BCustomOfferFormComponent implements OnInit {
     this.serverMessageError = null;
   }
 
-  private fetchProductsForCategories(categoryIds: number[]): void {
-    const toFetch = categoryIds.filter(
-      (id) => !this.productsByCategory.has(id) && !this.loadingCategoryIds.has(id)
-    );
-    if (toFetch.length === 0) return;
+  private switchActiveCategory(categoryId: number | null): void {
+    this.activeCategoryId = categoryId;
+    this.productSearchTerm = '';
+    this.productsLoadError = null;
+    this.lastFailedQuery = null;
+    this.resetScrollPosition();
 
-    toFetch.forEach((id) => this.loadingCategoryIds.add(id));
+    if (categoryId === null) {
+      this.activeProducts = [];
+      this.currentPage = 1;
+      this.lastPage = 1;
+      this.totalProducts = 0;
+      this.productsQuery$.next(null);
+      return;
+    }
 
-    this.customOffersService
-      .getProductsByCategories(toFetch)
-      .pipe(
-        finalize(() => {
-          toFetch.forEach((id) => this.loadingCategoryIds.delete(id));
-        })
-      )
-      .subscribe({
-        next: (res) => {
-          const allFetched = res?.products || [];
-          toFetch.forEach((catId) => {
-            this.productsByCategory.set(
-              catId,
-              allFetched.filter((p) => Number(p.category_id) === Number(catId))
-            );
-          });
-        },
-        error: () => {
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to load category products.',
-          });
-        },
+    const cached = this.categoryProductsCache.get(categoryId);
+    if (cached) {
+      this.restoreFromCache(cached);
+      this.productsQuery$.next(null);
+      return;
+    }
+
+    this.activeProducts = [];
+    this.currentPage = 1;
+    this.lastPage = 1;
+    this.totalProducts = 0;
+    this.productsQuery$.next({
+      categoryId,
+      page: 1,
+      search: '',
+      append: false,
+    });
+  }
+
+  private restoreFromCache(cached: ICategoryProductsCache): void {
+    this.activeProducts = [...cached.items];
+    this.currentPage = cached.currentPage;
+    this.lastPage = cached.lastPage;
+    this.totalProducts = cached.total;
+    this.productsLoadError = null;
+  }
+
+  onProductSearchChange(term: string): void {
+    this.productSearchTerm = term;
+    if (this.activeCategoryId === null) return;
+    this.searchSubject$.next({
+      categoryId: this.activeCategoryId,
+      search: term.trim(),
+    });
+  }
+
+  onProductsScroll(event: Event): void {
+    if (
+      this.activeCategoryId === null ||
+      this.isLoadingProducts ||
+      this.isLoadingMoreProducts ||
+      !this.hasMoreProducts ||
+      this.productsLoadError
+    ) {
+      return;
+    }
+
+    const el = event.target as HTMLElement;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (distanceFromBottom <= 60) {
+      this.loadNextProductsPage();
+    }
+  }
+
+  loadNextProductsPage(): void {
+    if (
+      this.activeCategoryId === null ||
+      this.isLoadingProducts ||
+      this.isLoadingMoreProducts ||
+      !this.hasMoreProducts
+    ) {
+      return;
+    }
+
+    this.productsQuery$.next({
+      categoryId: this.activeCategoryId,
+      page: this.currentPage + 1,
+      search: this.productSearchTerm.trim(),
+      append: true,
+    });
+  }
+
+  retryLoadProducts(): void {
+    if (this.lastFailedQuery) {
+      this.productsQuery$.next({ ...this.lastFailedQuery });
+      return;
+    }
+    if (this.activeCategoryId !== null) {
+      this.productsQuery$.next({
+        categoryId: this.activeCategoryId,
+        page: 1,
+        search: this.productSearchTerm.trim(),
+        append: false,
       });
+    }
+  }
+
+  private resetScrollPosition(): void {
+    if (this.productsScrollContainer?.nativeElement) {
+      this.productsScrollContainer.nativeElement.scrollTop = 0;
+    }
   }
 
   private removeExcludedProductsForCategory(categoryId: number): void {
-    const products = this.productsByCategory.get(categoryId) || [];
-    const categoryProductIds = new Set(products.map((p) => p.id));
-    const filteredExcluded = this.excludedProductIds.filter((id) => {
-      if (categoryProductIds.has(id)) return false;
-      if (this.excludedProductCategoryMap.get(id) === categoryId) return false;
-      return true;
-    });
+    const filteredExcluded = this.excludedProductIds.filter(
+      (id) => this.productCategoryMap.get(id) !== categoryId
+    );
     this.offerForm.get('excluded_product_ids')?.setValue(filteredExcluded);
   }
 
   getExcludedCountForCategory(categoryId: number): number {
-    const products = this.productsByCategory.get(categoryId);
-    const excludedSet = new Set(this.excludedProductIds);
-    if (!products) {
-      let count = 0;
-      excludedSet.forEach((id) => {
-        if (this.excludedProductCategoryMap.get(id) === categoryId) count++;
-      });
-      return count;
-    }
-    return products.filter((p) => excludedSet.has(p.id)).length;
+    let count = 0;
+    this.excludedProductIds.forEach((id) => {
+      if (this.productCategoryMap.get(id) === categoryId) {
+        count++;
+      }
+    });
+    return count;
   }
 
   isProductExcluded(productId: number): boolean {
@@ -516,6 +739,9 @@ export class BCustomOfferFormComponent implements OnInit {
   }
 
   onProductExcludeChange(productId: number, excluded: boolean): void {
+    if (this.activeCategoryId !== null && !this.productCategoryMap.has(productId)) {
+      this.productCategoryMap.set(productId, this.activeCategoryId);
+    }
     const current = new Set(this.excludedProductIds);
     if (excluded) {
       current.add(productId);
@@ -583,15 +809,11 @@ export class BCustomOfferFormComponent implements OnInit {
     const val = this.offerForm.getRawValue();
     const scheduleType = val.schedule_type as CustomOfferScheduleType;
 
-    // Filter excluded products to only those belonging to selected categories when cached
+    // Filter excluded products to only those belonging to selected categories
     const selectedSet = new Set<number>(val.category_ids || []);
     const validExcluded = (val.excluded_product_ids || []).filter((prodId: number) => {
-      for (const [catId, products] of this.productsByCategory.entries()) {
-        if (products.some((p) => p.id === prodId)) {
-          return selectedSet.has(catId);
-        }
-      }
-      return true;
+      const catId = this.productCategoryMap.get(prodId);
+      return catId === undefined || selectedSet.has(catId);
     });
 
     const payload: ICustomOfferPayload = {
@@ -612,7 +834,7 @@ export class BCustomOfferFormComponent implements OnInit {
     if (scheduleType === 'weekdays') {
       payload.days = val.days || [];
     } else if (scheduleType === 'month_day') {
-      payload.day_of_month = Number(val.day_of_month);
+      payload.days_of_month = val.days_of_month || [];
     } else if (scheduleType === 'date') {
       payload.start_date = val.start_date;
     } else if (scheduleType === 'range') {

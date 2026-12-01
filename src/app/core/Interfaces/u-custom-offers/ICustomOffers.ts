@@ -20,7 +20,8 @@ export interface ICustomOffer {
   discount_percentage: number;
   schedule_type: CustomOfferScheduleType;
   days: number[] | null;
-  day_of_month: number | null;
+  days_of_month?: number[] | null;
+  day_of_month?: number[] | number | null;
   start_date: string | null;
   end_date: string | null;
   start_time: string;
@@ -52,7 +53,7 @@ export interface ICustomOfferPayload {
   discount_percentage: number;
   schedule_type: CustomOfferScheduleType;
   days?: number[];
-  day_of_month?: number;
+  days_of_month?: number[];
   start_date?: string;
   end_date?: string;
   start_time: string;
