@@ -92,3 +92,26 @@ export interface IDeleteCustomOfferResponse {
   success: boolean;
   message: string;
 }
+
+export interface ICustomOfferBanner {
+  image: string | null;
+  title_en: string | null;
+  title_ar: string | null;
+  text_en: string | null;
+  text_ar: string | null;
+}
+
+export interface ICustomOfferBannerResponse {
+  success: boolean;
+  message?: string;
+  is_enabled: boolean;
+  banner_enabled: boolean;
+  banner: ICustomOfferBanner | null;
+}
+
+export interface IToggleCustomOfferBannerResponse {
+  success: boolean;
+  message?: string;
+  banner_enabled: boolean;
+  banner: ICustomOfferBanner | null;
+}

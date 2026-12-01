@@ -1,0 +1,160 @@
+@if (!isLoading) {
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-wrap justify-between items-center gap-3">
+    <div class="flex items-center gap-3">
+      <a routerLink="/dashboard/offers/custom-offers/custom-offers-index" pButton icon="pi pi-arrow-left"
+        class="p-button-text p-button-secondary"></a>
+      <h2 class="text-2xl font-semibold text-gray-800 m-0">
+        Custom Offers Banner
+      </h2>
+    </div>
+  </div>
+
+  @if (serverMessageError) {
+  <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center gap-2 text-sm">
+    <i class="pi pi-exclamation-circle text-red-500"></i>
+    <span>{{ serverMessageError }}</span>
+  </div>
+  }
+
+  <form [formGroup]="bannerForm" (ngSubmit)="onSubmit()" class="space-y-6">
+    <!-- Banner Content -->
+    <div class="card">
+      <div class="flex flex-wrap justify-between items-center gap-3 pb-3 mb-5 border-b border-gray-100">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-800 m-0">Banner Details</h3>
+          <p class="text-xs text-gray-500 mt-1 mb-0">
+            All fields are optional. Only modified fields will be sent to the API.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-gray-200 bg-gray-50">
+          <span class="text-sm font-medium text-gray-700">Banner Enabled</span>
+          <p-inputSwitch formControlName="banner_enabled"></p-inputSwitch>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Title EN -->
+        <div class="flex flex-col field-wrapper">
+          <label class="font-semibold text-sm text-gray-700 mb-1">
+            Title (English)
+          </label>
+          <input type="text" pInputText formControlName="title_en" placeholder="e.g. App Table"
+            class="p-inputtext-sm w-full mb-0"
+            [ngClass]="{ 'ng-invalid ng-dirty !border-red-500': isFieldInvalid('title_en') }" />
+          @if (getFieldError('title_en'); as err) {
+          <small class="field-error">{{ err }}</small>
+          }
+        </div>
+
+        <!-- Title AR -->
+        <div class="flex flex-col field-wrapper">
+          <label class="font-semibold text-sm text-gray-700 mb-1">
+            Title (Arabic)
+          </label>
+          <input type="text" pInputText dir="rtl" formControlName="title_ar" placeholder="مثال: ترابيزة التطبيق"
+            class="p-inputtext-sm w-full text-right mb-0"
+            [ngClass]="{ 'ng-invalid ng-dirty !border-red-500': isFieldInvalid('title_ar') }" />
+          @if (getFieldError('title_ar'); as err) {
+          <small class="field-error">{{ err }}</small>
+          }
+        </div>
+
+        <!-- Description EN -->
+        <div class="flex flex-col field-wrapper">
+          <label class="font-semibold text-sm text-gray-700 mb-1">
+            Description (English)
+          </label>
+          <textarea pInputTextarea rows="3" formControlName="text_en"
+            placeholder="e.g. 20% off selected categories, only on the app."
+            class="w-full mb-0"
+            [ngClass]="{ 'ng-invalid ng-dirty !border-red-500': isFieldInvalid('text_en') }"></textarea>
+          @if (getFieldError('text_en'); as err) {
+          <small class="field-error">{{ err }}</small>
+          }
+        </div>
+
+        <!-- Description AR -->
+        <div class="flex flex-col field-wrapper">
+          <label class="font-semibold text-sm text-gray-700 mb-1">
+            Description (Arabic)
+          </label>
+          <textarea pInputTextarea rows="3" dir="rtl" formControlName="text_ar"
+            placeholder="مثال: خصم ٢٠٪ على أقسام مختارة، حصري على التطبيق."
+            class="w-full text-right mb-0"
+            [ngClass]="{ 'ng-invalid ng-dirty !border-red-500': isFieldInvalid('text_ar') }"></textarea>
+          @if (getFieldError('text_ar'); as err) {
+          <small class="field-error">{{ err }}</small>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Banner Image -->
+    <div class="card">
+      <div class="pb-3 mb-5 border-b border-gray-100">
+        <h3 class="text-lg font-semibold text-gray-800 m-0">Banner Image</h3>
+        <p class="text-xs text-gray-500 mt-1 mb-0">
+          Optional. Allowed formats: jpeg, png, jpg, gif, svg, webp. Max size: 2048 KB (2 MB).
+        </p>
+      </div>
+
+      <input #imageInput type="file" class="hidden"
+        accept=".jpeg,.jpg,.png,.gif,.svg,.webp,image/jpeg,image/png,image/gif,image/svg+xml,image/webp"
+        (change)="onImageSelected($event)" />
+
+      @if (previewImageUrl || existingImageUrl) {
+      <div class="mb-4 p-4 rounded-xl border border-gray-200 bg-gray-50">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+          <span class="text-sm font-medium text-gray-700">
+            {{ previewImageUrl ? 'Selected Image Preview' : 'Current Banner Image' }}
+            @if (selectedImageFile) {
+            <span class="text-xs text-gray-500 ml-2">
+              ({{ selectedImageFile.name }} - {{ formatFileSizeKb(selectedImageFile.size) }})
+            </span>
+            }
+          </span>
+          <div class="flex items-center gap-2">
+            <button type="button" pButton label="Change Image" icon="pi pi-upload"
+              class="p-button-sm p-button-outlined" (click)="imageInput.click()"></button>
+            @if (previewImageUrl) {
+            <button type="button" pButton label="Remove Selection" icon="pi pi-times"
+              class="p-button-sm p-button-text p-button-danger" (click)="removeSelectedImage()"></button>
+            }
+          </div>
+        </div>
+        <img [src]="previewImageUrl || existingImageUrl" alt="Banner preview" class="banner-preview-img" />
+      </div>
+      } @else {
+      <div class="upload-dropzone" [class.is-invalid]="isImageInvalid()" (click)="imageInput.click()">
+        <i class="pi pi-cloud-upload text-4xl text-gray-400"></i>
+        <p class="text-sm text-gray-600 m-0">
+          Click to select a banner image
+        </p>
+        <span class="text-xs text-gray-400">
+          JPEG, PNG, JPG, GIF, SVG, WEBP (max 2048 KB)
+        </span>
+      </div>
+      }
+
+      @if (getImageError(); as err) {
+      <small class="field-error">{{ err }}</small>
+      }
+    </div>
+
+    <!-- Actions -->
+    <div class="flex justify-end items-center gap-3">
+      <a routerLink="/dashboard/offers/custom-offers/custom-offers-index" pButton label="Cancel"
+        class="p-button-outlined p-button-secondary"></a>
+      <button type="submit" pButton label="Save Banner" icon="pi pi-check" styleClass="btn-main text-white"
+        class="btn-main text-white" [disabled]="isSaving"></button>
+    </div>
+  </form>
+</div>
+} @else {
+<app-loading-data-banner></app-loading-data-banner>
+}
+
+<p-toast></p-toast>

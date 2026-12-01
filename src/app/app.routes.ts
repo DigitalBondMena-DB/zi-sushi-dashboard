@@ -139,6 +139,17 @@ export const routes: Routes = [
                       description: 'Edit Custom Offer',
                     },
                   },
+                  {
+                    path: 'custom-offers-banner',
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/f-custom-offers/c-custom-offer-banner/c-custom-offer-banner.component'
+                      ).then((c) => c.CCustomOfferBannerComponent),
+                    data: {
+                      title: 'Zi Sushi - Custom Offers Banner',
+                      description: 'Manage Custom Offers Banner',
+                    },
+                  },
                 ],
               },
               {
