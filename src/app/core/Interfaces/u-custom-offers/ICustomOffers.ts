@@ -13,6 +13,15 @@ export interface ICustomOfferExcludedProduct {
   category_id: number;
 }
 
+export interface ICustomOfferCombo {
+  id?: number;
+  combo_id?: number;
+  en_name?: string;
+  ar_name?: string;
+  pieces?: number;
+  prices?: number;
+}
+
 export interface ICustomOffer {
   id: number;
   title_en: string;
@@ -32,6 +41,9 @@ export interface ICustomOffer {
   include_half_mirror: boolean;
   categories: ICustomOfferCategory[];
   excluded_products: ICustomOfferExcludedProduct[];
+  combos?: Array<ICustomOfferCombo | number>;
+  compos?: Array<ICustomOfferCombo | number>;
+  combo_ids?: number[];
 }
 
 export interface ICustomOffersListResponse {
@@ -64,6 +76,7 @@ export interface ICustomOfferPayload {
   include_half_mirror: boolean;
   category_ids: number[];
   excluded_product_ids?: number[];
+  combo_ids?: number[];
 }
 
 export interface ICustomOfferMutationResponse {

@@ -362,6 +362,76 @@
       </div>
     </div>
 
+    <!-- Widget 3.5: Half Mirror Offers (Combos) -->
+    <div class="card flex flex-col">
+      <div class="flex flex-wrap justify-between items-center gap-2 pb-3 mb-3 border-b border-gray-100">
+        <div class="flex items-center gap-2">
+          <h3 class="text-lg font-semibold text-gray-800 m-0">
+            Half Mirror Offers (Combos)
+          </h3>
+          <span
+            class="px-2 py-0.5 rounded-full text-xs font-semibold bg-orange-50 text-orange-600 border border-orange-200">
+            {{ selectedComboIds.length }} selected
+          </span>
+        </div>
+
+        @if (combos.length > 0) {
+        <button type="button" (click)="toggleSelectAllCombos()"
+          class="text-xs font-semibold text-orange-600 hover:text-orange-700 bg-transparent border-0 cursor-pointer">
+          {{ selectedComboIds.length === combos.length ? 'Clear All' : 'Select All' }}
+        </button>
+        }
+      </div>
+
+      <div class="mb-3">
+        <span class="p-input-icon-right w-full block">
+          <i class="pi pi-search"></i>
+          <input type="text" pInputText [(ngModel)]="comboSearchTerm" [ngModelOptions]="{ standalone: true }"
+            placeholder="Search half mirror offers..." class="p-inputtext-sm w-full mb-0" />
+        </span>
+      </div>
+
+      <div class="selection-list">
+        @for (combo of filteredCombos; track combo.id) {
+        <label class="selection-row cursor-pointer" [class.is-checked]="isComboSelected(combo.id)">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <p-checkbox [binary]="true" [ngModel]="isComboSelected(combo.id)" [ngModelOptions]="{ standalone: true }"
+              (onChange)="onComboCheckboxChange(combo.id, $event.checked)"></p-checkbox>
+            <div class="min-w-0 flex-1">
+              <div class="font-medium text-sm text-gray-800 truncate">
+                {{ combo.en_name }}
+              </div>
+              <div class="text-xs text-gray-500 truncate" dir="rtl">
+                {{ combo.ar_name }}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            @if (combo.pieces) {
+            <span class="px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">
+              {{ combo.pieces }} pcs
+            </span>
+            }
+            @if (combo.prices) {
+            <span class="px-2 py-0.5 rounded text-xs font-semibold bg-orange-50 text-orange-600">
+              {{ combo.prices }} EGP
+            </span>
+            }
+          </div>
+        </label>
+        } @empty {
+        <div class="py-8 text-center text-sm text-gray-400">
+          No half mirror offers found.
+        </div>
+        }
+      </div>
+
+      @if (getFieldError('combo_ids'); as err) {
+      <small class="field-error mt-2">{{ err }}</small>
+      }
+    </div>
+
     <!-- Widget 4: Radio Options -->
     <div class="card">
       <h3 class="text-lg font-semibold text-gray-800 pb-3 mb-5 border-b border-gray-100">

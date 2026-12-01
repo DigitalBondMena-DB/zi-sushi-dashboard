@@ -40,13 +40,16 @@ import {
   tap,
   timer,
 } from 'rxjs';
+import { ComboData } from '../../../../../../core/Interfaces/b-combo/IGetAllComboOffers';
 import { productsData } from '../../../../../../core/Interfaces/d-products/IGetAllProducts';
 import { Category } from '../../../../../../core/Interfaces/d-products/IGetProductsCategories';
 import {
   CustomOfferScheduleType,
   ICustomOffer,
+  ICustomOfferCombo,
   ICustomOfferPayload,
 } from '../../../../../../core/Interfaces/u-custom-offers/ICustomOffers';
+import { ComboService } from '../../../../../../core/services/b-combo/combo.service';
 import { CustomOffersService } from '../../../../../../core/services/u-custom-offers/custom-offers.service';
 import { LoadingDataBannerComponent } from '../../../../../../shared/components/loading-data-banner/loading-data-banner.component';
 
@@ -103,6 +106,7 @@ interface ISearchTrigger {
 export class BCustomOfferFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private customOffersService = inject(CustomOffersService);
+  private comboService = inject(ComboService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private ngxSpinnerService = inject(NgxSpinnerService);
@@ -121,7 +125,9 @@ export class BCustomOfferFormComponent implements OnInit {
   serverMessageError: string | null = null;
 
   categories: Category[] = [];
+  combos: ComboData[] = [];
   categorySearchTerm = '';
+  comboSearchTerm = '';
   productSearchTerm = '';
   activeCategoryId: number | null = null;
 
@@ -207,6 +213,7 @@ export class BCustomOfferFormComponent implements OnInit {
         ],
         category_ids: [[] as number[], [this.nonEmptyArrayValidator]],
         excluded_product_ids: [[] as number[]],
+        combo_ids: [[] as number[]],
         is_active: [true, Validators.required],
         apply_tax: [true, Validators.required],
         apply_service: [false, Validators.required],
@@ -252,10 +259,14 @@ export class BCustomOfferFormComponent implements OnInit {
 
     forkJoin({
       categoriesRes: this.customOffersService.getCategories(),
+      combosRes: this.comboService
+        .getAllComboOffers(1, 100)
+        .pipe(catchError(() => of(null))),
       offerRes: offerRequest,
     }).subscribe({
-      next: ({ categoriesRes, offerRes }) => {
+      next: ({ categoriesRes, combosRes, offerRes }) => {
         this.categories = categoriesRes?.categories || [];
+        this.combos = combosRes?.combos?.data || [];
 
         if (this.isEditMode) {
           const offer = offerRes?.offer;
@@ -293,16 +304,26 @@ export class BCustomOfferFormComponent implements OnInit {
       this.productCategoryMap.set(p.product_id, p.category_id);
       return p.product_id;
     });
+    const rawCombos = offer.combos ?? offer.compos ?? offer.combo_ids;
+    const comboIds = Array.isArray(rawCombos)
+      ? rawCombos
+        .map((item: ICustomOfferCombo | number | string) =>
+          typeof item === 'object' && item !== null
+            ? Number(item.combo_id ?? item.id)
+            : Number(item)
+        )
+        .filter((id) => Number.isFinite(id))
+      : [];
 
     this.applyScheduleValidators(offer.schedule_type);
 
     const monthDays = Array.isArray(offer.days_of_month)
       ? [...offer.days_of_month]
       : Array.isArray(offer.day_of_month)
-      ? [...offer.day_of_month]
-      : typeof offer.day_of_month === 'number'
-      ? [offer.day_of_month]
-      : [];
+        ? [...offer.day_of_month]
+        : typeof offer.day_of_month === 'number'
+          ? [offer.day_of_month]
+          : [];
 
     const startTime = this.formatTimeToHHmm(offer.start_time) || '00:00';
     const endTime = this.formatTimeToHHmm(offer.end_time) || '23:59';
@@ -320,6 +341,7 @@ export class BCustomOfferFormComponent implements OnInit {
       end_time: endTime,
       category_ids: categoryIds,
       excluded_product_ids: excludedProductIds,
+      combo_ids: comboIds,
       is_active: Boolean(offer.is_active),
       apply_tax: Boolean(offer.apply_tax),
       apply_service: Boolean(offer.apply_service),
@@ -640,6 +662,55 @@ export class BCustomOfferFormComponent implements OnInit {
     this.serverMessageError = null;
   }
 
+  // Half Mirror (Combos) helpers
+  get selectedComboIds(): number[] {
+    return (this.offerForm.get('combo_ids')?.value as number[]) || [];
+  }
+
+  get filteredCombos(): ComboData[] {
+    const query = this.comboSearchTerm.trim().toLowerCase();
+    if (!query) return this.combos;
+    return this.combos.filter(
+      (combo) =>
+        combo.en_name.toLowerCase().includes(query) ||
+        combo.ar_name.toLowerCase().includes(query) ||
+        String(combo.id).includes(query)
+    );
+  }
+
+  isComboSelected(comboId: number): boolean {
+    return this.selectedComboIds.includes(comboId);
+  }
+
+  onComboCheckboxChange(comboId: number, checked: boolean): void {
+    const selected = new Set(this.selectedComboIds);
+    if (checked) {
+      selected.add(comboId);
+    } else {
+      selected.delete(comboId);
+    }
+
+    const ctrl = this.offerForm.get('combo_ids');
+    ctrl?.setValue(Array.from(selected));
+    ctrl?.markAsDirty();
+    ctrl?.markAsTouched();
+    this.clearServerError('combo_ids');
+    this.serverMessageError = null;
+  }
+
+  toggleSelectAllCombos(): void {
+    const ctrl = this.offerForm.get('combo_ids');
+    if (this.selectedComboIds.length === this.combos.length) {
+      ctrl?.setValue([]);
+    } else {
+      ctrl?.setValue(this.combos.map((c) => c.id));
+    }
+    ctrl?.markAsDirty();
+    ctrl?.markAsTouched();
+    this.clearServerError('combo_ids');
+    this.serverMessageError = null;
+  }
+
   private switchActiveCategory(categoryId: number | null): void {
     this.activeCategoryId = categoryId;
     this.productSearchTerm = '';
@@ -861,6 +932,7 @@ export class BCustomOfferFormComponent implements OnInit {
       include_half_mirror: false,
       category_ids: val.category_ids || [],
       excluded_product_ids: validExcluded,
+      combo_ids: val.combo_ids || [],
     };
 
     if (scheduleType === 'weekdays') {
