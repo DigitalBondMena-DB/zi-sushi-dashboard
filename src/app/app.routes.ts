@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './auth/gurd/admin.guard';
 import { authGuard } from './auth/gurd/auth.guard';
 import { loginGuard } from './auth/gurd/login.guard';
 import { AuthLayoutComponent } from './core/layouts/auth-layout/auth-layout.component';
@@ -88,6 +89,58 @@ export const routes: Routes = [
               description: 'Dashboard Page',
             },
             children: [
+              {
+                path: 'custom-offers',
+                canActivate: [adminGuard],
+                loadComponent: () =>
+                  import(
+                    './pages/dashboard/dashboard-pages/b-dashboard-offers/f-custom-offers/f-custom-offers.component'
+                  ).then((c) => c.FCustomOffersComponent),
+                data: {
+                  title: 'Zi Sushi - Custom Offers',
+                  description: 'Custom Offers Management',
+                },
+                children: [
+                  {
+                    path: '',
+                    redirectTo: 'custom-offers-index',
+                    pathMatch: 'full',
+                  },
+                  {
+                    path: 'custom-offers-index',
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/f-custom-offers/a-custom-offers-all/a-custom-offers-all.component'
+                      ).then((c) => c.ACustomOffersAllComponent),
+                    data: {
+                      title: 'Zi Sushi - Custom Offers',
+                      description: 'Custom Offers List',
+                    },
+                  },
+                  {
+                    path: 'custom-offers-add',
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/f-custom-offers/b-custom-offer-form/b-custom-offer-form.component'
+                      ).then((c) => c.BCustomOfferFormComponent),
+                    data: {
+                      title: 'Zi Sushi - Create Custom Offer',
+                      description: 'Create Custom Offer',
+                    },
+                  },
+                  {
+                    path: 'custom-offers-edit/:id',
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/f-custom-offers/b-custom-offer-form/b-custom-offer-form.component'
+                      ).then((c) => c.BCustomOfferFormComponent),
+                    data: {
+                      title: 'Zi Sushi - Edit Custom Offer',
+                      description: 'Edit Custom Offer',
+                    },
+                  },
+                ],
+              },
               {
                 path: 'boxes',
                 loadComponent: () =>

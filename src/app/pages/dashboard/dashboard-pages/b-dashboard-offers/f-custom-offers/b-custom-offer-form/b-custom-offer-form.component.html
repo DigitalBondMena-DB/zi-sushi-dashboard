@@ -1,0 +1,527 @@
+@if (!isLoading) {
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-wrap justify-between items-center gap-3">
+    <div class="flex items-center gap-3">
+      <a
+        routerLink="/dashboard/offers/custom-offers/custom-offers-index"
+        pButton
+        icon="pi pi-arrow-left"
+        class="p-button-text p-button-secondary"
+      ></a>
+      <h2 class="text-2xl font-semibold text-gray-800 m-0">
+        {{ isEditMode ? 'Edit Custom Offer' : 'Create New Offer' }}
+      </h2>
+    </div>
+  </div>
+
+  @if (serverMessageError) {
+  <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center gap-2 text-sm">
+    <i class="pi pi-exclamation-circle text-red-500"></i>
+    <span>{{ serverMessageError }}</span>
+  </div>
+  }
+
+  <form [formGroup]="offerForm" (ngSubmit)="onSubmit()" class="space-y-6">
+    <!-- Widget 1: Basic Info -->
+    <div class="card">
+      <h3 class="text-lg font-semibold text-gray-800 pb-3 mb-5 border-b border-gray-100">
+        Offer Details
+      </h3>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Title EN -->
+        <div class="flex flex-col field-wrapper">
+          <label class="font-semibold text-sm text-gray-700 mb-1">
+            Title (English) <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            pInputText
+            formControlName="title_en"
+            placeholder="e.g. Sunday Special"
+            class="p-inputtext-sm w-full mb-0"
+            [ngClass]="{ 'ng-invalid ng-dirty !border-red-500': isFieldInvalid('title_en') }"
+          />
+          @if (getFieldError('title_en'); as err) {
+          <small class="field-error">{{ err }}</small>
+          }
+        </div>
+
+        <!-- Title AR -->
+        <div class="flex flex-col field-wrapper">
+          <label class="font-semibold text-sm text-gray-700 mb-1">
+            Title (Arabic) <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            pInputText
+            dir="rtl"
+            formControlName="title_ar"
+            placeholder="مثال: عرض الأحد"
+            class="p-inputtext-sm w-full text-right mb-0"
+            [ngClass]="{ 'ng-invalid ng-dirty !border-red-500': isFieldInvalid('title_ar') }"
+          />
+          @if (getFieldError('title_ar'); as err) {
+          <small class="field-error">{{ err }}</small>
+          }
+        </div>
+
+        <!-- Discount Percentage -->
+        <div class="flex flex-col field-wrapper">
+          <label class="font-semibold text-sm text-gray-700 mb-1">
+            Discount Percentage (%) <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="number"
+            pInputText
+            formControlName="discount_percentage"
+            placeholder="1 - 100"
+            min="1"
+            max="100"
+            class="p-inputtext-sm w-full mb-0"
+            [ngClass]="{ 'ng-invalid ng-dirty !border-red-500': isFieldInvalid('discount_percentage') }"
+          />
+          @if (getFieldError('discount_percentage'); as err) {
+          <small class="field-error">{{ err }}</small>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Widget 2: Schedule & Time -->
+    <div class="card">
+      <div class="flex flex-wrap justify-between items-center gap-3 pb-3 mb-5 border-b border-gray-100">
+        <h3 class="text-lg font-semibold text-gray-800 m-0">Schedule</h3>
+
+        <!-- Schedule Mode Selector -->
+        <div class="inline-flex flex-wrap gap-1.5 p-1 rounded-xl bg-gray-100 border border-gray-200">
+          @for (mode of scheduleModes; track mode.value) {
+          <button
+            type="button"
+            (click)="selectScheduleMode(mode.value)"
+            class="mode-tab-btn"
+            [class.is-active]="currentScheduleType === mode.value"
+          >
+            <i [class]="mode.icon + ' text-xs'"></i>
+            <span>{{ mode.label }}</span>
+          </button>
+          }
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Active Schedule Mode Picker -->
+        <div class="lg:col-span-7">
+          @if (currentScheduleType === 'weekdays') {
+          <div class="flex flex-col">
+            <label class="font-semibold text-sm text-gray-700 mb-2">
+              Days of Week <span class="text-red-500">*</span>
+            </label>
+            <div class="flex flex-wrap gap-2">
+              @for (day of weekdays; track day.value) {
+              <button
+                type="button"
+                (click)="toggleWeekday(day.value)"
+                class="weekday-pill"
+                [class.is-selected]="isWeekdaySelected(day.value)"
+              >
+                {{ day.label }}
+              </button>
+              }
+            </div>
+            @if (getFieldError('days'); as err) {
+            <small class="field-error mt-2">{{ err }}</small>
+            }
+          </div>
+          }
+
+          @if (currentScheduleType === 'month_day') {
+          <div class="flex flex-col">
+            <label class="font-semibold text-sm text-gray-700 mb-2">
+              Day of Month (1 - 31) <span class="text-red-500">*</span>
+            </label>
+            <div class="month-day-grid">
+              @for (day of monthDays; track day) {
+              <button
+                type="button"
+                (click)="selectMonthDay(day)"
+                class="month-day-cell"
+                [class.is-selected]="selectedMonthDay === day"
+              >
+                {{ day }}
+              </button>
+              }
+            </div>
+            @if (getFieldError('day_of_month'); as err) {
+            <small class="field-error mt-2">{{ err }}</small>
+            }
+          </div>
+          }
+
+          @if (currentScheduleType === 'date') {
+          <div class="flex flex-col field-wrapper max-w-xs">
+            <label class="font-semibold text-sm text-gray-700 mb-1">
+              Date <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="date"
+              formControlName="start_date"
+              class="p-inputtext p-inputtext-sm w-full rounded-md border border-gray-300 px-3 py-2 text-gray-800 mb-0"
+              [ngClass]="{ '!border-red-500': isFieldInvalid('start_date') }"
+            />
+            @if (getFieldError('start_date'); as err) {
+            <small class="field-error">{{ err }}</small>
+            }
+          </div>
+          }
+
+          @if (currentScheduleType === 'range') {
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="flex flex-col field-wrapper">
+              <label class="font-semibold text-sm text-gray-700 mb-1">
+                Start Date <span class="text-red-500">*</span>
+              </label>
+              <input
+                type="date"
+                formControlName="start_date"
+                class="p-inputtext p-inputtext-sm w-full rounded-md border border-gray-300 px-3 py-2 text-gray-800 mb-0"
+                [ngClass]="{ '!border-red-500': isFieldInvalid('start_date') || isDateOrderInvalid() }"
+              />
+              @if (getFieldError('start_date'); as err) {
+              <small class="field-error">{{ err }}</small>
+              }
+            </div>
+
+            <div class="flex flex-col field-wrapper">
+              <label class="font-semibold text-sm text-gray-700 mb-1">
+                End Date <span class="text-red-500">*</span>
+              </label>
+              <input
+                type="date"
+                formControlName="end_date"
+                class="p-inputtext p-inputtext-sm w-full rounded-md border border-gray-300 px-3 py-2 text-gray-800 mb-0"
+                [ngClass]="{ '!border-red-500': isFieldInvalid('end_date') || isDateOrderInvalid() }"
+              />
+              @if (getFieldError('end_date'); as err) {
+              <small class="field-error">{{ err }}</small>
+              } @else if (isDateOrderInvalid()) {
+              <small class="field-error">End date must be on or after start date.</small>
+              }
+            </div>
+          </div>
+          }
+        </div>
+
+        <!-- Time Window -->
+        <div class="lg:col-span-5 grid grid-cols-2 gap-4">
+          <div class="flex flex-col field-wrapper">
+            <label class="font-semibold text-sm text-gray-700 mb-1">
+              Start Time <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="time"
+              formControlName="start_time"
+              class="p-inputtext p-inputtext-sm w-full rounded-md border border-gray-300 px-3 py-2 text-gray-800 mb-0"
+              [ngClass]="{ '!border-red-500': isFieldInvalid('start_time') || isTimeOrderInvalid() }"
+            />
+            @if (getFieldError('start_time'); as err) {
+            <small class="field-error">{{ err }}</small>
+            }
+          </div>
+
+          <div class="flex flex-col field-wrapper">
+            <label class="font-semibold text-sm text-gray-700 mb-1">
+              End Time <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="time"
+              formControlName="end_time"
+              class="p-inputtext p-inputtext-sm w-full rounded-md border border-gray-300 px-3 py-2 text-gray-800 mb-0"
+              [ngClass]="{ '!border-red-500': isFieldInvalid('end_time') || isTimeOrderInvalid() }"
+            />
+            @if (getFieldError('end_time'); as err) {
+            <small class="field-error">{{ err }}</small>
+            } @else if (isTimeOrderInvalid()) {
+            <small class="field-error">End time must be after start time.</small>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Widget 3: Categories & Excluded Products (2 Side-by-Side Widgets) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Left Widget: Categories -->
+      <div class="card flex flex-col">
+        <div class="flex flex-wrap justify-between items-center gap-2 pb-3 mb-3 border-b border-gray-100">
+          <div class="flex items-center gap-2">
+            <h3 class="text-lg font-semibold text-gray-800 m-0">
+              Categories <span class="text-red-500">*</span>
+            </h3>
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-orange-50 text-orange-600 border border-orange-200">
+              {{ selectedCategoryIds.length }} selected
+            </span>
+          </div>
+
+          <button
+            type="button"
+            (click)="toggleSelectAllCategories()"
+            class="text-xs font-semibold text-orange-600 hover:text-orange-700 bg-transparent border-0 cursor-pointer"
+          >
+            {{ selectedCategoryIds.length === categories.length ? 'Clear All' : 'Select All' }}
+          </button>
+        </div>
+
+        <div class="mb-3">
+          <span class="p-input-icon-right w-full block">
+            <i class="pi pi-search"></i>
+            <input
+              type="text"
+              pInputText
+              [(ngModel)]="categorySearchTerm"
+              [ngModelOptions]="{ standalone: true }"
+              placeholder="Search categories..."
+              class="p-inputtext-sm w-full mb-0"
+            />
+          </span>
+        </div>
+
+        <div class="selection-list">
+          @for (cat of filteredCategories; track cat.id) {
+          <div
+            class="selection-row"
+            [class.is-focused]="activeCategoryId === cat.id"
+            [class.is-checked]="isCategorySelected(cat.id)"
+          >
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <p-checkbox
+                [binary]="true"
+                [ngModel]="isCategorySelected(cat.id)"
+                [ngModelOptions]="{ standalone: true }"
+                (onChange)="onCategoryCheckboxChange(cat, $event.checked)"
+              ></p-checkbox>
+
+              <button
+                type="button"
+                (click)="focusCategory(cat)"
+                class="flex-1 text-left bg-transparent border-0 p-0 cursor-pointer min-w-0 flex items-center justify-between gap-2"
+              >
+                <div class="min-w-0">
+                  <div class="font-medium text-sm text-gray-800 truncate">{{ cat.en_name }}</div>
+                  <div class="text-xs text-gray-500 truncate" dir="rtl">{{ cat.ar_name }}</div>
+                </div>
+
+                @if (getExcludedCountForCategory(cat.id) > 0) {
+                <span class="shrink-0 px-2 py-0.5 rounded text-xs font-medium bg-red-50 text-red-600">
+                  {{ getExcludedCountForCategory(cat.id) }} excluded
+                </span>
+                }
+              </button>
+            </div>
+            <i class="pi pi-chevron-right text-xs text-gray-400 shrink-0"></i>
+          </div>
+          } @empty {
+          <div class="py-8 text-center text-sm text-gray-400">
+            No categories found.
+          </div>
+          }
+        </div>
+
+        @if (getFieldError('category_ids'); as err) {
+        <small class="field-error mt-2">{{ err }}</small>
+        }
+      </div>
+
+      <!-- Right Widget: Products to Exclude -->
+      <div class="card flex flex-col">
+        <div class="flex flex-wrap justify-between items-center gap-2 pb-3 mb-3 border-b border-gray-100">
+          <div class="flex items-center gap-2 min-w-0">
+            <h3 class="text-lg font-semibold text-gray-800 m-0 truncate">
+              Exclude Products
+              @if (activeCategory) {
+              <span class="text-sm font-normal text-gray-500">({{ activeCategory.en_name }})</span>
+              }
+            </h3>
+          </div>
+
+          @if (excludedProductIds.length > 0) {
+          <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-600 border border-red-200">
+            {{ excludedProductIds.length }} excluded
+          </span>
+          }
+        </div>
+
+        @if (activeCategory) {
+        <div class="mb-3">
+          <span class="p-input-icon-right w-full block">
+            <i class="pi pi-search"></i>
+            <input
+              type="text"
+              pInputText
+              [(ngModel)]="productSearchTerm"
+              [ngModelOptions]="{ standalone: true }"
+              placeholder="Search products..."
+              class="p-inputtext-sm w-full mb-0"
+            />
+          </span>
+        </div>
+
+        @if (isActiveCategoryProductsLoading) {
+        <div class="h-64 flex flex-col items-center justify-center text-gray-400 gap-2">
+          <i class="pi pi-spin pi-spinner text-2xl text-orange-500"></i>
+        </div>
+        } @else {
+        <div class="selection-list">
+          @for (product of activeCategoryProducts; track product.id) {
+          <label
+            class="selection-row cursor-pointer"
+            [class.is-excluded]="isProductExcluded(product.id)"
+          >
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <p-checkbox
+                [binary]="true"
+                [ngModel]="isProductExcluded(product.id)"
+                [ngModelOptions]="{ standalone: true }"
+                (onChange)="onProductExcludeChange(product.id, $event.checked)"
+              ></p-checkbox>
+              <div class="min-w-0 flex-1">
+                <div class="font-medium text-sm text-gray-800 truncate">
+                  {{ product.en_food_name }}
+                </div>
+                <div class="text-xs text-gray-500 truncate" dir="rtl">
+                  {{ product.ar_food_name }}
+                </div>
+              </div>
+            </div>
+
+            @if (isProductExcluded(product.id)) {
+            <span class="shrink-0 px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700">
+              Excluded
+            </span>
+            }
+          </label>
+          } @empty {
+          <div class="py-8 text-center text-sm text-gray-400">
+            No products in this category.
+          </div>
+          }
+        </div>
+        }
+        } @else {
+        <div class="h-64 flex flex-col items-center justify-center text-gray-400 gap-2">
+          <i class="pi pi-th-large text-3xl text-gray-300"></i>
+          <span class="text-sm">Select a category</span>
+        </div>
+        }
+      </div>
+    </div>
+
+    <!-- Widget 4: Radio Options -->
+    <div class="card">
+      <h3 class="text-lg font-semibold text-gray-800 pb-3 mb-5 border-b border-gray-100">
+        Options
+      </h3>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- is_active -->
+        <div class="p-4 rounded-xl border border-gray-200 bg-gray-50/50">
+          <span class="block font-semibold text-sm text-gray-700 mb-3">
+            Offer Status (is_active)
+          </span>
+          <div class="flex items-center gap-6">
+            <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700">
+              <p-radioButton
+                name="is_active"
+                [value]="true"
+                formControlName="is_active"
+              ></p-radioButton>
+              <span>Active</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700">
+              <p-radioButton
+                name="is_active"
+                [value]="false"
+                formControlName="is_active"
+              ></p-radioButton>
+              <span>Inactive</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- apply_tax -->
+        <div class="p-4 rounded-xl border border-gray-200 bg-gray-50/50">
+          <span class="block font-semibold text-sm text-gray-700 mb-3">
+            Apply Tax (apply_tax)
+          </span>
+          <div class="flex items-center gap-6">
+            <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700">
+              <p-radioButton
+                name="apply_tax"
+                [value]="true"
+                formControlName="apply_tax"
+              ></p-radioButton>
+              <span>Yes</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700">
+              <p-radioButton
+                name="apply_tax"
+                [value]="false"
+                formControlName="apply_tax"
+              ></p-radioButton>
+              <span>No</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- apply_service -->
+        <div class="p-4 rounded-xl border border-gray-200 bg-gray-50/50">
+          <span class="block font-semibold text-sm text-gray-700 mb-3">
+            Apply Service (apply_service)
+          </span>
+          <div class="flex items-center gap-6">
+            <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700">
+              <p-radioButton
+                name="apply_service"
+                [value]="true"
+                formControlName="apply_service"
+              ></p-radioButton>
+              <span>Yes</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700">
+              <p-radioButton
+                name="apply_service"
+                [value]="false"
+                formControlName="apply_service"
+              ></p-radioButton>
+              <span>No</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Bar -->
+    <div class="card flex justify-end items-center gap-3 py-4">
+      <a
+        routerLink="/dashboard/offers/custom-offers/custom-offers-index"
+        pButton
+        label="Cancel"
+        class="p-button-text p-button-secondary"
+      ></a>
+      <button
+        pButton
+        type="submit"
+        [label]="isEditMode ? 'Save Changes' : 'Create Offer'"
+        icon="pi pi-check"
+        class="btn-main px-5 text-white"
+        [disabled]="isSaving"
+      ></button>
+    </div>
+  </form>
+</div>
+} @else {
+<app-loading-data-banner></app-loading-data-banner>
+}
+
+<p-toast></p-toast>

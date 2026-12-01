@@ -1,0 +1,144 @@
+@if (!isLoading) {
+<div class="card">
+  <!-- Header & Master Toggle -->
+  <div class="flex flex-wrap justify-between items-center gap-4 mb-5 pb-4 border-b border-gray-100">
+    <div>
+      <h2 class="text-2xl font-semibold text-gray-800 m-0">Custom Offers</h2>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-4">
+      <div class="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-gray-200 bg-gray-50">
+        <span class="text-sm font-medium text-gray-700">ِAll system offers status</span>
+        <p-inputSwitch [ngModel]="isSystemEnabled" [readonly]="true" [disabled]="isTogglingSystem"
+          (click)="onMasterToggleClick()" (keydown.space)="$event.preventDefault(); onMasterToggleClick()"
+          (keydown.enter)="$event.preventDefault(); onMasterToggleClick()"></p-inputSwitch>
+        <p-tag [value]="isSystemEnabled ? 'Enabled' : 'Disabled'"
+          [severity]="isSystemEnabled ? 'success' : 'secondary'"></p-tag>
+      </div>
+
+      <p-button routerLink="/dashboard/offers/custom-offers/custom-offers-add" label="Create New Offer"
+        icon="pi pi-plus" styleClass="btn-main text-white"></p-button>
+    </div>
+  </div>
+
+  <!-- Search & Filter -->
+  <div class="mb-4 flex flex-wrap justify-between items-center gap-3">
+    <p-dropdown [options]="statusOptions" [(ngModel)]="selectedStatus" optionLabel="label" optionValue="value"
+      placeholder="All Statuses" [showClear]="true" (onChange)="onStatusFilterChange($event.value, dt)"></p-dropdown>
+
+    <span class="p-input-icon-right">
+      <i class="pi pi-search"></i>
+      <input class="mb-0" type="text" pInputText placeholder="Search offers..." (input)="onSearchInput($event, dt)" />
+    </span>
+  </div>
+
+  <!-- Offers Table -->
+  <p-table #dt [value]="filteredOffers" [paginator]="filteredOffers.length > 10" [rows]="10"
+    [rowsPerPageOptions]="[10, 25, 50]" [showCurrentPageReport]="true" responsiveLayout="scroll">
+    <ng-template pTemplate="header">
+      <tr>
+        <th class="text-center" pSortableColumn="id">
+          ID <p-sortIcon field="id"></p-sortIcon>
+        </th>
+        <th pSortableColumn="title_en">
+          Title <p-sortIcon field="title_en"></p-sortIcon>
+        </th>
+        <th class="text-center" pSortableColumn="discount_percentage">
+          Discount <p-sortIcon field="discount_percentage"></p-sortIcon>
+        </th>
+        <th>Schedule</th>
+        <th>Scope</th>
+        <th class="text-center">Tax / Service</th>
+        <th class="text-center">Active</th>
+        <th class="text-center">Actions</th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-offer>
+      <tr>
+        <td class="text-center font-medium">{{ offer.id }}</td>
+        <td>
+          <div class="flex flex-col">
+            <span class="font-semibold text-gray-800">{{ offer.title_en }}</span>
+            <span class="text-xs text-gray-500" dir="rtl">{{ offer.title_ar }}</span>
+          </div>
+        </td>
+        <td class="text-center">
+          <span
+            class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-orange-50 text-orange-600 border border-orange-200">
+            {{ offer.discount_percentage }}%
+          </span>
+        </td>
+        <td>
+          <div class="flex flex-col gap-0.5">
+            <span class="text-sm font-medium text-gray-800">{{ formatScheduleSummary(offer) }}</span>
+            <span class="text-xs text-gray-500">
+              {{ formatTime(offer.start_time) }} - {{ formatTime(offer.end_time) }}
+            </span>
+          </div>
+        </td>
+        <td>
+          <div class="flex flex-wrap items-center gap-1">
+            @for (cat of getVisibleCategories(offer); track cat.category_id) {
+            <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-xs">
+              {{ cat.en_name }}
+            </span>
+            }
+            @if ((offer.categories?.length || 0) > 2) {
+            <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-600 text-xs">
+              +{{ offer.categories.length - 2 }}
+            </span>
+            }
+            @if (offer.excluded_products?.length) {
+            <span class="px-2 py-0.5 rounded bg-red-50 text-red-600 text-xs">
+              {{ offer.excluded_products.length }} excluded
+            </span>
+            }
+          </div>
+        </td>
+        <td class="text-center">
+          <div class="flex justify-center gap-1.5">
+            <span class="px-2 py-0.5 rounded text-xs font-medium"
+              [ngClass]="offer.apply_tax ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-400'">
+              Tax
+            </span>
+            <span class="px-2 py-0.5 rounded text-xs font-medium"
+              [ngClass]="offer.apply_service ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-400'">
+              Service
+            </span>
+          </div>
+        </td>
+        <td class="text-center">
+          <p-inputSwitch [ngModel]="offer.is_active" [readonly]="true" [disabled]="isOfferToggling(offer.id)"
+            (click)="onToggleOffer(offer)" (keydown.space)="$event.preventDefault(); onToggleOffer(offer)"
+            (keydown.enter)="$event.preventDefault(); onToggleOffer(offer)"></p-inputSwitch>
+        </td>
+        <td class="text-center">
+          <div class="flex justify-center items-center gap-1">
+            <a [routerLink]="['/dashboard/offers/custom-offers/custom-offers-edit', offer.id]" pButton pTooltip="Edit"
+              tooltipPosition="top" class="p-button p-component text-black p-button-text">
+              <span class="p-button-icon pi pi-pencil"></span>
+            </a>
+
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="8">
+          <div class="h-48 flex justify-center items-center flex-col">
+            <app-no-data-found-banner></app-no-data-found-banner>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+} @else {
+<app-loading-data-banner></app-loading-data-banner>
+}
+
+<p-confirmDialog [style]="{ width: '420px' }"></p-confirmDialog>
+<p-toast></p-toast>
