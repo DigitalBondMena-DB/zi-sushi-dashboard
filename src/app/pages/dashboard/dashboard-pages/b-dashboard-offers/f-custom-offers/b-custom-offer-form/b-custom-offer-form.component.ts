@@ -117,6 +117,7 @@ export class BCustomOfferFormComponent implements OnInit {
   offerId: string | null = null;
   isLoading = true;
   isSaving = false;
+  isAllDay = false;
   serverMessageError: string | null = null;
 
   categories: Category[] = [];
@@ -303,6 +304,9 @@ export class BCustomOfferFormComponent implements OnInit {
       ? [offer.day_of_month]
       : [];
 
+    const startTime = this.formatTimeToHHmm(offer.start_time) || '00:00';
+    const endTime = this.formatTimeToHHmm(offer.end_time) || '23:59';
+
     this.offerForm.patchValue({
       title_en: offer.title_en ?? '',
       title_ar: offer.title_ar ?? '',
@@ -312,14 +316,16 @@ export class BCustomOfferFormComponent implements OnInit {
       days_of_month: monthDays,
       start_date: offer.start_date ?? '',
       end_date: offer.end_date ?? '',
-      start_time: this.formatTimeToHHmm(offer.start_time) || '00:00',
-      end_time: this.formatTimeToHHmm(offer.end_time) || '23:59',
+      start_time: startTime,
+      end_time: endTime,
       category_ids: categoryIds,
       excluded_product_ids: excludedProductIds,
       is_active: Boolean(offer.is_active),
       apply_tax: Boolean(offer.apply_tax),
       apply_service: Boolean(offer.apply_service),
     });
+
+    this.setAllDayState(startTime === '00:00' && endTime === '23:59');
 
     if (categoryIds.length > 0) {
       this.switchActiveCategory(categoryIds[0]);
@@ -365,6 +371,32 @@ export class BCustomOfferFormComponent implements OnInit {
   selectScheduleMode(mode: CustomOfferScheduleType): void {
     this.offerForm.get('schedule_type')?.setValue(mode);
     this.serverMessageError = null;
+  }
+
+  onAllDayToggle(checked: boolean): void {
+    this.setAllDayState(checked);
+    this.offerForm.markAsDirty();
+    this.serverMessageError = null;
+  }
+
+  private setAllDayState(checked: boolean): void {
+    this.isAllDay = checked;
+    const startCtrl = this.offerForm.get('start_time');
+    const endCtrl = this.offerForm.get('end_time');
+
+    if (checked) {
+      startCtrl?.setValue('00:00', { emitEvent: false });
+      endCtrl?.setValue('23:59', { emitEvent: false });
+      startCtrl?.disable({ emitEvent: false });
+      endCtrl?.disable({ emitEvent: false });
+      this.clearServerError('start_time');
+      this.clearServerError('end_time');
+    } else {
+      startCtrl?.enable({ emitEvent: false });
+      endCtrl?.enable({ emitEvent: false });
+    }
+
+    this.offerForm.updateValueAndValidity({ emitEvent: false });
   }
 
   get selectedWeekdays(): number[] {
