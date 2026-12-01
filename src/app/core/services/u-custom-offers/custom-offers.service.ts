@@ -5,13 +5,11 @@ import { WEB_SITE_BASE_URL } from '../../constants/WEB_SITE_BASE_UTL';
 import { IGetAllProducts } from '../../Interfaces/d-products/IGetAllProducts';
 import { IGetProductsCategories } from '../../Interfaces/d-products/IGetProductsCategories';
 import {
-  ICustomOfferBannerResponse,
   ICustomOfferDetailsResponse,
   ICustomOfferMutationResponse,
   ICustomOfferPayload,
   ICustomOffersListResponse,
   IDeleteCustomOfferResponse,
-  IToggleCustomOfferBannerResponse,
   IToggleCustomOfferResponse,
   IToggleZiExclusiveResponse,
 } from '../../Interfaces/u-custom-offers/ICustomOffers';
@@ -81,26 +79,6 @@ export class CustomOffersService {
   toggleMasterStatus(): Observable<IToggleZiExclusiveResponse> {
     return this.http.post<IToggleZiExclusiveResponse>(
       `${WEB_SITE_BASE_URL}zi-exclusive/toggle`,
-      {}
-    );
-  }
-
-  getBanner(): Observable<ICustomOfferBannerResponse> {
-    return this.http.get<ICustomOfferBannerResponse>(
-      `${WEB_SITE_BASE_URL}zi-exclusive/banner`
-    );
-  }
-
-  updateBanner(formData: FormData): Observable<ICustomOfferBannerResponse> {
-    return this.http.post<ICustomOfferBannerResponse>(
-      `${WEB_SITE_BASE_URL}zi-exclusive/banner`,
-      formData
-    );
-  }
-
-  toggleBannerStatus(): Observable<IToggleCustomOfferBannerResponse> {
-    return this.http.post<IToggleCustomOfferBannerResponse>(
-      `${WEB_SITE_BASE_URL}zi-exclusive/banner/toggle`,
       {}
     );
   }
