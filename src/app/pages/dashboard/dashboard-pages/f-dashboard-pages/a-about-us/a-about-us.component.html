@@ -20,9 +20,7 @@
         } @else {
         <div>
           @if (aboutUs.about.about_image) {
-          <img
-            [src]="imgUrl+'about/' + aboutUs.about.about_image"
-            class="mt-3 w-40 rounded shadow" />
+          <img [src]="imgUrl + aboutUs.about.about_image" class="mt-3 w-40 rounded shadow" />
           }
         </div>
         }
@@ -83,10 +81,7 @@
             <label class="font-bold mb-4 block">الوصف:</label>
             @if (isEditing) {
             <div class="!text-black">
-              <ngx-jodit
-                dir="rtl"
-                class="text-start"
-                [options]="{ language: 'ar' }"
+              <ngx-jodit dir="rtl" class="text-start" [options]="{ language: 'ar' }"
                 [(ngModel)]="aboutUs.about.ar_text"></ngx-jodit>
             </div>
             } @else {

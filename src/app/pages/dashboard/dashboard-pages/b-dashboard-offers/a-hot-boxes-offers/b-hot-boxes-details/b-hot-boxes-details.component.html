@@ -8,17 +8,10 @@
       <!-- Hot Box Image -->
       <div class="flex flex-col md:col-span-2">
         <label class="font-medium text-gray-600">Hot Box Image</label>
-        <img
-          width="50"
-          height="50"
-          style="width: 50px; height: 50px"
-          class="rounded-full"
-          [ngSrc]="
-            imgUrl+'products/' +
+        <img width="50" height="50" style="width: 50px; height: 50px" class="rounded-full" [ngSrc]="
+            imgUrl +
             boxData.product.image
-          "
-          role="presentation"
-        />
+          " role="presentation" />
       </div>
 
       <!-- English & Arabic Names -->
@@ -39,18 +32,12 @@
       <!-- English & Arabic ingredients text -->
       <div class="flex flex-col">
         <label class="font-medium text-gray-600">English Description</label>
-        <p
-          class="text-gray-900 font-semibold"
-          [innerHTML]="boxData.product.en_ingredients"
-        ></p>
+        <p class="text-gray-900 font-semibold" [innerHTML]="boxData.product.en_ingredients"></p>
       </div>
 
       <div class="flex flex-col">
         <label class="font-medium text-gray-600">Arabic Description</label>
-        <p
-          class="text-gray-900 font-semibold"
-          [innerHTML]="boxData.product.ar_ingredients"
-        ></p>
+        <p class="text-gray-900 font-semibold" [innerHTML]="boxData.product.ar_ingredients"></p>
       </div>
 
       <!-- Price -->
@@ -64,10 +51,7 @@
       <!-- Status -->
       <div class="flex flex-col">
         <label class="font-medium text-gray-600">Status</label>
-        <p-tag
-          [severity]="boxData.product.status ? 'success' : 'danger'"
-          class="w-fit"
-        >
+        <p-tag [severity]="boxData.product.status ? 'success' : 'danger'" class="w-fit">
           {{ boxData.product.status ? "Active" : "Inactive" }}
         </p-tag>
       </div>
@@ -87,22 +71,12 @@
 
   <ng-template pTemplate="footer">
     <div class="flex justify-end gap-3 mt-4">
-      <button
-        icon="pi pi-angle-double-left"
-        pButton
-        label="Back"
-        class="p-button-text"
-        routerLink="/dashboard/offers/boxes"
-      ></button>
-      <button
-        pButton
-        label="Edit Hot Box"
-        class="p-button-primary btn-main px-3"
-        [routerLink]="[
+      <button icon="pi pi-angle-double-left" pButton label="Back" class="p-button-text"
+        routerLink="/dashboard/offers/boxes"></button>
+      <button pButton label="Edit Hot Box" class="p-button-primary btn-main px-3" [routerLink]="[
           '/dashboard/offers/boxes/boxes-edit',
           boxData.product.id
-        ]"
-      ></button>
+        ]"></button>
     </div>
   </ng-template>
 </p-card>

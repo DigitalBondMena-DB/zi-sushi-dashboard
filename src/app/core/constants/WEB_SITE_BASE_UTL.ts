@@ -5,5 +5,5 @@ const bases = {
 };
 
 const WEB_SITE_BASE_URL = bases.testing;
-const WEB_SITE_IMG_URL = "https://zisushi.com/zisushiv/";
+const WEB_SITE_IMG_URL = "https://dev.zi.zisushi.com/";
 export { WEB_SITE_BASE_URL, WEB_SITE_IMG_URL };

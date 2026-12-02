@@ -3,10 +3,7 @@
   <div class="flex justify-between items-center mb-3">
     <h2 class="text-2xl font-semibold">Hot Box Control</h2>
 
-    <p-button
-      routerLink="/dashboard/offers/boxes/boxes-add"
-      label="Add Box"
-      icon="pi pi-plus"
+    <p-button routerLink="/dashboard/offers/boxes/boxes-add" label="Add Box" icon="pi pi-plus"
       class="btn-main text-white"></p-button>
   </div>
 
@@ -18,16 +15,9 @@
     </span>
   </div>
 
-  <p-table
-    #dt
-    [paginator]="totalRecords"
-    [rows]="rowsPerPage"
-    [totalRecords]="totalRecords"
-    [showCurrentPageReport]="true"
-    [globalFilterFields]="['id', 'ar_food_name', 'en_food_name', 'price']"
-    (onPage)="onPageChange($event)"
-    [value]="hotBoxes"
-    responsiveLayout="scroll">
+  <p-table #dt [paginator]="totalRecords" [rows]="rowsPerPage" [totalRecords]="totalRecords"
+    [showCurrentPageReport]="true" [globalFilterFields]="['id', 'ar_food_name', 'en_food_name', 'price']"
+    (onPage)="onPageChange($event)" [value]="hotBoxes" responsiveLayout="scroll">
     <ng-template pTemplate="header">
       <tr>
         <th class="text-center">ID</th>
@@ -45,39 +35,24 @@
       <tr>
         <td class="text-center">{{ box.id }}</td>
         <td class="text-center">
-          <img
-            width="50"
-            height="50"
-            style="width: 50px; height: 50px"
-            class="rounded-full mx-auto"
-            [ngSrc]="imgUrl + 'products/' + box.image"
-            role="presentation" />
+          <img width="50" height="50" style="width: 50px; height: 50px" class="rounded-full mx-auto"
+            [ngSrc]="imgUrl  + box.image" role="presentation" />
         </td>
         <td class="text-center">{{ box.en_food_name }}</td>
         <td class="text-center">{{ box.ar_food_name }}</td>
         <td class="text-center">{{ box.price | currency : " EGP " }}</td>
         <td class="text-center">
-          <p-inputSwitch
-            [trueValue]="1"
-            [falseValue]="0"
-            [ngModel]="box.status"
+          <p-inputSwitch [trueValue]="1" [falseValue]="0" [ngModel]="box.status"
             (onChange)="toggleBoxStatus(box)"></p-inputSwitch>
         </td>
         <td class="text-center">
-          <a
-            [routerLink]="['/dashboard/offers/boxes/boxes-edit', box.id]"
-            target="_blank"
-            pButton
-            rel="noopener noreferrer"
-            class="p-button p-component text-black p-button-text">
+          <a [routerLink]="['/dashboard/offers/boxes/boxes-edit', box.id]" target="_blank" pButton
+            rel="noopener noreferrer" class="p-button p-component text-black p-button-text">
             <span class="p-button-icon pi pi-pencil"></span>
           </a>
         </td>
         <td class="text-center">
-          <button
-            [routerLink]="['/dashboard/offers/boxes/boxes-details', box.id]"
-            pButton
-            label="View"
+          <button [routerLink]="['/dashboard/offers/boxes/boxes-details', box.id]" pButton label="View"
             icon="pi pi-search"></button>
         </td>
       </tr>
