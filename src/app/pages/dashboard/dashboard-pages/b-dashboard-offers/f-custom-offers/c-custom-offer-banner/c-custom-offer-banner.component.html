@@ -23,7 +23,7 @@
     <div class="card">
       <div class="flex flex-wrap justify-between items-center gap-3 pb-3 mb-5 border-b border-gray-100">
         <div>
-          <h3 class="text-lg font-semibold text-gray-800 m-0">Banner Image</h3>
+          <h3 class="text-lg font-semibold text-gray-800 m-0">Banner Images</h3>
           <p class="text-xs text-gray-500 mt-1 mb-0">
             Optional. Allowed formats: jpeg, png, jpg, gif, svg, webp. Max size: 2048 KB (2 MB).
           </p>
@@ -35,47 +35,57 @@
         </div>
       </div>
 
-      <input #imageInput type="file" class="hidden"
-        accept=".jpeg,.jpg,.png,.gif,.svg,.webp,image/jpeg,image/png,image/gif,image/svg+xml,image/webp"
-        (change)="onImageSelected($event)" />
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        @for (field of imageFields; track field.key) {
+        <div>
+          <h4 class="text-sm font-semibold text-gray-700 mb-3">{{ field.label }}</h4>
 
-      @if (previewImageUrl || existingImageUrl) {
-      <div class="mb-4 p-4 rounded-xl border border-gray-200 bg-gray-50">
-        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-          <span class="text-sm font-medium text-gray-700">
-            {{ previewImageUrl ? 'Selected Image Preview' : 'Current Banner Image' }}
-            @if (selectedImageFile) {
-            <span class="text-xs text-gray-500 ml-2">
-              ({{ selectedImageFile.name }} - {{ formatFileSizeKb(selectedImageFile.size) }})
-            </span>
-            }
-          </span>
-          <div class="flex items-center gap-2">
-            <button type="button" pButton label="Change Image" icon="pi pi-upload"
-              class="p-button-sm p-button-outlined" (click)="imageInput.click()"></button>
-            @if (previewImageUrl) {
-            <button type="button" pButton label="Remove Selection" icon="pi pi-times"
-              class="p-button-sm p-button-text p-button-danger" (click)="removeSelectedImage()"></button>
-            }
+          <input #fileInput type="file" class="hidden"
+            accept=".jpeg,.jpg,.png,.gif,.svg,.webp,image/jpeg,image/png,image/gif,image/svg+xml,image/webp"
+            (change)="onImageSelected($event, field.key)" />
+
+          @if (bannerImages[field.key].previewUrl || bannerImages[field.key].existingUrl) {
+          <div class="p-4 rounded-xl border border-gray-200 bg-gray-50">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+              <span class="text-sm font-medium text-gray-700">
+                {{ bannerImages[field.key].previewUrl ? 'Selected Image Preview' : 'Current Banner Image' }}
+                @if (bannerImages[field.key].selectedFile; as file) {
+                <span class="text-xs text-gray-500 ml-2">
+                  ({{ file.name }} - {{ formatFileSizeKb(file.size) }})
+                </span>
+                }
+              </span>
+              <div class="flex items-center gap-2">
+                <button type="button" pButton label="Change Image" icon="pi pi-upload"
+                  class="p-button-sm p-button-outlined" (click)="fileInput.click()"></button>
+                @if (bannerImages[field.key].previewUrl) {
+                <button type="button" pButton label="Remove Selection" icon="pi pi-times"
+                  class="p-button-sm p-button-text p-button-danger"
+                  (click)="removeSelectedImage(field.key, fileInput)"></button>
+                }
+              </div>
+            </div>
+            <img [src]="bannerImages[field.key].previewUrl || bannerImages[field.key].existingUrl"
+              [alt]="field.label + ' preview'" class="banner-preview-img" />
           </div>
-        </div>
-        <img [src]="previewImageUrl || existingImageUrl" alt="Banner preview" class="banner-preview-img" />
-      </div>
-      } @else {
-      <div class="upload-dropzone" [class.is-invalid]="isImageInvalid()" (click)="imageInput.click()">
-        <i class="pi pi-cloud-upload text-4xl text-gray-400"></i>
-        <p class="text-sm text-gray-600 m-0">
-          Click to select a banner image
-        </p>
-        <span class="text-xs text-gray-400">
-          JPEG, PNG, JPG, GIF, SVG, WEBP (max 2048 KB)
-        </span>
-      </div>
-      }
+          } @else {
+          <div class="upload-dropzone" [class.is-invalid]="isImageInvalid(field.key)" (click)="fileInput.click()">
+            <i class="pi pi-cloud-upload text-4xl text-gray-400"></i>
+            <p class="text-sm text-gray-600 m-0">
+              {{ field.emptyText }}
+            </p>
+            <span class="text-xs text-gray-400">
+              JPEG, PNG, JPG, GIF, SVG, WEBP (max 2048 KB)
+            </span>
+          </div>
+          }
 
-      @if (getImageError(); as err) {
-      <small class="field-error">{{ err }}</small>
-      }
+          @if (getImageError(field.key); as err) {
+          <small class="field-error">{{ err }}</small>
+          }
+        </div>
+        }
+      </div>
     </div>
 
     <!-- Actions -->

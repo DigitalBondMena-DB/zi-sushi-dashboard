@@ -1,13 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  Component,
-  ElementRef,
-  inject,
-  OnDestroy,
-  OnInit,
-  ViewChild,
-} from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -16,6 +9,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputSwitchModule } from 'primeng/inputswitch';
 import { ToastModule } from 'primeng/toast';
 import { finalize, timer } from 'rxjs';
+import { WEB_SITE_IMG_URL } from '../../../../../../core/constants/WEB_SITE_BASE_UTL';
 import { CustomOffersService } from '../../../../../../core/services/u-custom-offers/custom-offers.service';
 import { LoadingDataBannerComponent } from '../../../../../../shared/components/loading-data-banner/loading-data-banner.component';
 
@@ -28,6 +22,14 @@ const ALLOWED_IMAGE_MIME_TYPES = [
   'image/webp',
 ];
 const MAX_IMAGE_SIZE_BYTES = 2048 * 1024; // 2048 KB per API contract
+
+export type BannerImageField = 'banner_image_en' | 'banner_image_ar';
+
+interface BannerImageState {
+  existingUrl: string | null;
+  selectedFile: File | null;
+  previewUrl: string | null;
+}
 
 @Component({
   selector: 'app-c-custom-offer-banner',
@@ -52,16 +54,32 @@ export class CCustomOfferBannerComponent implements OnInit, OnDestroy {
   private ngxSpinnerService = inject(NgxSpinnerService);
   private messageService = inject(MessageService);
 
-  @ViewChild('imageInput') imageInput?: ElementRef<HTMLInputElement>;
+  readonly imageFields: ReadonlyArray<{
+    key: BannerImageField;
+    label: string;
+    emptyText: string;
+  }> = [
+    {
+      key: 'banner_image_en',
+      label: 'Banner Image (English)',
+      emptyText: 'Click to select English banner image',
+    },
+    {
+      key: 'banner_image_ar',
+      label: 'Banner Image (Arabic)',
+      emptyText: 'Click to select Arabic banner image',
+    },
+  ];
 
   bannerForm!: FormGroup;
   isLoading = true;
   isSaving = false;
   serverMessageError: string | null = null;
 
-  existingImageUrl: string | null = null;
-  selectedImageFile: File | null = null;
-  previewImageUrl: string | null = null;
+  bannerImages: Record<BannerImageField, BannerImageState> = {
+    banner_image_en: { existingUrl: null, selectedFile: null, previewUrl: null },
+    banner_image_ar: { existingUrl: null, selectedFile: null, previewUrl: null },
+  };
 
   private initialBannerEnabled = false;
 
@@ -71,13 +89,14 @@ export class CCustomOfferBannerComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.revokePreviewUrl();
+    this.imageFields.forEach(({ key }) => this.revokePreviewUrl(key));
   }
 
   private initForm(): void {
     this.bannerForm = this.fb.group({
       banner_enabled: [false],
-      image: [null],
+      banner_image_en: [null],
+      banner_image_ar: [null],
     });
 
     Object.keys(this.bannerForm.controls).forEach((key) => {
@@ -93,7 +112,12 @@ export class CCustomOfferBannerComponent implements OnInit, OnDestroy {
     this.customOffersService.getBanner().subscribe({
       next: (res) => {
         this.initialBannerEnabled = Boolean(res.banner_enabled);
-        this.existingImageUrl = res.banner?.image ?? null;
+        this.bannerImages.banner_image_en.existingUrl = this.resolveImageUrl(
+          res.banner?.image_en ?? res.banner?.banner_image_en ?? null
+        );
+        this.bannerImages.banner_image_ar.existingUrl = this.resolveImageUrl(
+          res.banner?.image_ar ?? res.banner?.banner_image_ar ?? null
+        );
 
         this.bannerForm.patchValue({
           banner_enabled: this.initialBannerEnabled,
@@ -111,13 +135,13 @@ export class CCustomOfferBannerComponent implements OnInit, OnDestroy {
     });
   }
 
-  onImageSelected(event: Event): void {
+  onImageSelected(event: Event, field: BannerImageField): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
 
     this.serverMessageError = null;
-    const imageCtrl = this.bannerForm.get('image');
+    const imageCtrl = this.bannerForm.get(field);
     const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
     const mimeType = file.type.toLowerCase();
 
@@ -125,30 +149,30 @@ export class CCustomOfferBannerComponent implements OnInit, OnDestroy {
     const isValidMime = !mimeType || ALLOWED_IMAGE_MIME_TYPES.includes(mimeType);
 
     if (!isValidExtension || !isValidMime) {
-      this.clearSelectedFileState(input);
+      this.clearSelectedFileState(field, input);
       imageCtrl?.setErrors({ invalidFileType: true });
       imageCtrl?.markAsTouched();
       return;
     }
 
     if (file.size > MAX_IMAGE_SIZE_BYTES) {
-      this.clearSelectedFileState(input);
+      this.clearSelectedFileState(field, input);
       imageCtrl?.setErrors({ maxFileSize: true });
       imageCtrl?.markAsTouched();
       return;
     }
 
-    this.revokePreviewUrl();
-    this.selectedImageFile = file;
-    this.previewImageUrl = URL.createObjectURL(file);
+    this.revokePreviewUrl(field);
+    this.bannerImages[field].selectedFile = file;
+    this.bannerImages[field].previewUrl = URL.createObjectURL(file);
     imageCtrl?.setValue(file);
     imageCtrl?.setErrors(null);
     imageCtrl?.markAsDirty();
   }
 
-  removeSelectedImage(): void {
-    this.clearSelectedFileState(this.imageInput?.nativeElement);
-    this.bannerForm.get('image')?.setErrors(null);
+  removeSelectedImage(field: BannerImageField, input?: HTMLInputElement): void {
+    this.clearSelectedFileState(field, input);
+    this.bannerForm.get(field)?.setErrors(null);
   }
 
   onSubmit(): void {
@@ -215,9 +239,12 @@ export class CCustomOfferBannerComponent implements OnInit, OnDestroy {
       hasChanges = true;
     }
 
-    if (this.selectedImageFile) {
-      formData.append('image', this.selectedImageFile);
-      hasChanges = true;
+    for (const { key } of this.imageFields) {
+      const file = this.bannerImages[key].selectedFile;
+      if (file) {
+        formData.append(key, file);
+        hasChanges = true;
+      }
     }
 
     return { formData, hasChanges };
@@ -246,13 +273,13 @@ export class CCustomOfferBannerComponent implements OnInit, OnDestroy {
     });
   }
 
-  isImageInvalid(): boolean {
-    const ctrl = this.bannerForm.get('image');
+  isImageInvalid(field: BannerImageField): boolean {
+    const ctrl = this.bannerForm.get(field);
     return !!(ctrl && (ctrl.dirty || ctrl.touched) && ctrl.invalid);
   }
 
-  getImageError(): string | null {
-    const ctrl = this.bannerForm.get('image');
+  getImageError(field: BannerImageField): string | null {
+    const ctrl = this.bannerForm.get(field);
     if (!ctrl || !ctrl.errors) return null;
 
     if (ctrl.errors['serverError']) return ctrl.errors['serverError'];
@@ -270,19 +297,23 @@ export class CCustomOfferBannerComponent implements OnInit, OnDestroy {
     return `${Math.round(bytes / 1024)} KB`;
   }
 
-  private clearSelectedFileState(input?: HTMLInputElement): void {
-    this.revokePreviewUrl();
-    this.selectedImageFile = null;
-    this.bannerForm.get('image')?.setValue(null);
+  private clearSelectedFileState(
+    field: BannerImageField,
+    input?: HTMLInputElement
+  ): void {
+    this.revokePreviewUrl(field);
+    this.bannerImages[field].selectedFile = null;
+    this.bannerForm.get(field)?.setValue(null);
     if (input) {
       input.value = '';
     }
   }
 
-  private revokePreviewUrl(): void {
-    if (this.previewImageUrl) {
-      URL.revokeObjectURL(this.previewImageUrl);
-      this.previewImageUrl = null;
+  private revokePreviewUrl(field: BannerImageField): void {
+    const url = this.bannerImages[field].previewUrl;
+    if (url) {
+      URL.revokeObjectURL(url);
+      this.bannerImages[field].previewUrl = null;
     }
   }
 
@@ -292,5 +323,11 @@ export class CCustomOfferBannerComponent implements OnInit, OnDestroy {
       const { serverError, ...rest } = ctrl.errors;
       ctrl.setErrors(Object.keys(rest).length ? rest : null);
     }
+  }
+
+  private resolveImageUrl(path: string | null): string | null {
+    if (!path) return null;
+    if (/^(https?:|data:|blob:)/i.test(path)) return path;
+    return `${WEB_SITE_IMG_URL}${path.replace(/^\/+/, '')}`;
   }
 }

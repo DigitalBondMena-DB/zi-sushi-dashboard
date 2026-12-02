@@ -107,11 +107,15 @@ export interface IDeleteCustomOfferResponse {
 }
 
 export interface ICustomOfferBanner {
-  image: string | null;
-  title_en: string | null;
-  title_ar: string | null;
-  text_en: string | null;
-  text_ar: string | null;
+  image_en: string | null;
+  image_ar: string | null;
+  banner_image_en?: string | null;
+  banner_image_ar?: string | null;
+  image?: string | null;
+  title_en?: string | null;
+  title_ar?: string | null;
+  text_en?: string | null;
+  text_ar?: string | null;
 }
 
 export interface ICustomOfferBannerResponse {
