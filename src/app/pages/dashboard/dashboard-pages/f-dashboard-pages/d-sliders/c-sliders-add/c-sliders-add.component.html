@@ -11,24 +11,13 @@
           <label class="font-medium mb-1 block">
             Slider Image
             @if(isBaseImage.length > 0) {
-              <img src="{{imgUrl}}products/{{ isBaseImage }}" class="w-20 h-20 mt-1 rounded" />
+            <img src="{{imgUrl}}{{ isBaseImage }}" class="w-20 h-20 mt-1 rounded" />
             }
           </label>
-          <p-fileUpload
-            #fileUpload
-            name="image"
-            accept="image/*"
-            [auto]="true"
-            [chooseLabel]="'Choose Image'"
-            [uploadLabel]="'Upload'"
-            [styleClass]="'w-full'"
-            [cancelLabel]="'Cancel'"
-            (onRemove)="clearImage()"
-            [showUploadButton]="false"
-            [showCancelButton]="false"
-            [customUpload]="true"
-            (onSelect)="onFileSelect($event)"
-            [draggable]="true">
+          <p-fileUpload #fileUpload name="image" accept="image/*" [auto]="true" [chooseLabel]="'Choose Image'"
+            [uploadLabel]="'Upload'" [styleClass]="'w-full'" [cancelLabel]="'Cancel'" (onRemove)="clearImage()"
+            [showUploadButton]="false" [showCancelButton]="false" [customUpload]="true"
+            (onSelect)="onFileSelect($event)" [draggable]="true">
             <ng-template pTemplate="content">
               <div
                 class="upload-area flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-main-500 transition">
@@ -97,11 +86,7 @@
 
   <ng-template pTemplate="footer">
     <div class="flex justify-end gap-3 mt-4">
-      <button
-        icon="pi pi-times"
-        pButton
-        label="Cancel"
-        class="p-button-text"
+      <button icon="pi pi-times" pButton label="Cancel" class="p-button-text"
         routerLink="/dashboard/pages/sliders"></button>
       <button pButton label="Save" (click)="saveForm()" class="p-button-success btn-main px-3"></button>
     </div>

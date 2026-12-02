@@ -9,7 +9,7 @@
       <div>
         <div class="p-field">
           <label class="font-medium mb-1 block">Product Image @if(isBaseImage.length > 0) {
-            <img src="{{imgUrl}}products/{{ isBaseImage }}" class="w-20 h-20" />
+            <img src="{{imgUrl}}{{ isBaseImage }}" class="w-20 h-20" />
             }
           </label>
           <p-fileUpload #fileUpload name="image" accept="image/*" [auto]="true" [chooseLabel]="'Choose Image'"
