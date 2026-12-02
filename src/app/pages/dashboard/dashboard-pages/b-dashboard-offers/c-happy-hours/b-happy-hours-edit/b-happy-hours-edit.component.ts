@@ -41,10 +41,11 @@ export class BHappyHoursEditAddComponent {
     this.submitForm = this.fb.group({
       start_time: ["", Validators.required],
       end_time: ["", Validators.required],
-      discount_percentage: ["", [Validators.required,Validators.min(1),Validators.max(100),Validators.pattern(/^[0-9]+$/)]]},
-  {
-  validators: this.timeRangeValidator,
-});
+      discount_percentage: ["", [Validators.required, Validators.min(1), Validators.max(100), Validators.pattern(/^[0-9]+$/)]]
+    },
+      {
+        validators: this.timeRangeValidator,
+      });
   }
 
   ngOnInit() {
@@ -52,8 +53,6 @@ export class BHappyHoursEditAddComponent {
       this.isEditing = true;
       const data = this.activatedRoute.snapshot.data["happyHours"];
       this.submitForm.patchValue(data.data);
-      console.log(data);
-      
       this.happyHoursById = data.data.id;
     }
   }
@@ -64,28 +63,28 @@ export class BHappyHoursEditAddComponent {
     this.ngxSpinnerService.show("actionsLoader");
     this.messageService.clear();
     const happyHoursFormData: {
-  start_time: string
-  end_time: string
-  discount_percentage: number
-} = this.submitForm.value;
+      start_time: string
+      end_time: string
+      discount_percentage: number
+    } = this.submitForm.value;
 
-      this.happyHoursService.updateHappyHoursById(happyHoursFormData,this.happyHoursById).subscribe(() => {
-        this.router.navigate(["/dashboard/offers/happy-hours/happy-hours-index"]);
-        this.messageService.add({ severity: "success", summary: "Updated", detail: "Happy hours updated successfully" });
-        timer(200).subscribe(() => this.ngxSpinnerService.hide("actionsLoader"));
-      });
-    
+    this.happyHoursService.updateHappyHoursById(happyHoursFormData, this.happyHoursById).subscribe(() => {
+      this.router.navigate(["/dashboard/offers/happy-hours/happy-hours-index"]);
+      this.messageService.add({ severity: "success", summary: "Updated", detail: "Happy hours updated successfully" });
+      timer(200).subscribe(() => this.ngxSpinnerService.hide("actionsLoader"));
+    });
+
   }
   timeRangeValidator(form: FormGroup) {
-  const start = form.get('start_time')?.value;
-  const end = form.get('end_time')?.value;
+    const start = form.get('start_time')?.value;
+    const end = form.get('end_time')?.value;
 
-  if (!start || !end) return null;
+    if (!start || !end) return null;
 
-  const startDate = new Date(`1970-01-01T${start}`);
-  const endDate = new Date(`1970-01-01T${end}`);
+    const startDate = new Date(`1970-01-01T${start}`);
+    const endDate = new Date(`1970-01-01T${end}`);
 
-  return startDate < endDate ? null : { timeOrderInvalid: true };
-}
+    return startDate < endDate ? null : { timeOrderInvalid: true };
+  }
 
 }

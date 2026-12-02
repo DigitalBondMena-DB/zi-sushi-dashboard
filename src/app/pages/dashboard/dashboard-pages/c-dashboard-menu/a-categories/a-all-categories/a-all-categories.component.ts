@@ -85,7 +85,6 @@ export class AAllCategoriesComponent {
     this.loading = true;
     this.categoriesService.getAllCategories().subscribe(
       (response) => {
-        console.log('response getAllCategories', response);
         this.totalRecords = response.categories.total;
         this.categories = response.categories.data.reverse();
         this.filteredCategories = [...this.categories];
@@ -116,9 +115,8 @@ export class AAllCategoriesComponent {
           this.messageService.add({
             severity: 'success',
             summary: 'Updated',
-            detail: `Category ${
-              updatedStatus ? 'Enabled' : 'Disabled'
-            } successfully`,
+            detail: `Category ${updatedStatus ? 'Enabled' : 'Disabled'
+              } successfully`,
           });
           timer(200).subscribe(() =>
             this.ngxSpinnerService.hide('actionsLoader')
@@ -132,9 +130,8 @@ export class AAllCategoriesComponent {
           this.messageService.add({
             severity: 'success',
             summary: 'Updated',
-            detail: `Category ${
-              updatedStatus ? 'Enabled' : 'Disabled'
-            } successfully`,
+            detail: `Category ${updatedStatus ? 'Enabled' : 'Disabled'
+              } successfully`,
           });
           timer(200).subscribe(() =>
             this.ngxSpinnerService.hide('actionsLoader')
@@ -218,13 +215,13 @@ export class AAllCategoriesComponent {
           ? valueA === valueB
             ? 0
             : valueA
-            ? 1
-            : -1
+              ? 1
+              : -1
           : valueA === valueB
-          ? 0
-          : valueA
-          ? -1
-          : 1;
+            ? 0
+            : valueA
+              ? -1
+              : 1;
       }
 
       return 0;

@@ -91,7 +91,6 @@ export class HProductsEditComponent {
       if (product.product.ar_ingredients == null) {
         this.submitForm.get("ar_ingredients")?.setValue("");
       }
-      console.log(product.product.image);
       this.isBaseImage = product.product.image;
     }
 
@@ -172,7 +171,6 @@ export class HProductsEditComponent {
   }
 
   clearImage(): void {
-    console.log(this.activatedRoute.snapshot.data["products"].product.image);
     this.isBaseImage = this.activatedRoute.snapshot.data["products"].product.image;
     this.submitForm.patchValue({ image: "" });
   }

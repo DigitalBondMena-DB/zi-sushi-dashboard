@@ -45,11 +45,11 @@ dayjs.extend(isSameOrBefore);
   styleUrl: './a-orders.component.scss',
   providers: [MessageService],
 })
-export class AOrdersComponent implements OnInit,OnDestroy {
+export class AOrdersComponent implements OnInit, OnDestroy {
   destroy$ = new Subject<void>()
   orders: OrderData[] = [];
   allOrders!: IAllOrders;
-    search$ = new Subject<string>();
+  search$ = new Subject<string>();
   statusSteps = ['placed', 'confirmed', 'on the way', 'delivered'];
   allBranches!: IAllBranches;
   totalRecords!: number;
@@ -58,11 +58,11 @@ export class AOrdersComponent implements OnInit,OnDestroy {
     startDate: dayjs().subtract(7, 'day').toDate(),
     endDate: dayjs().toDate(),
   };
-  filterParams:any = {
+  filterParams: any = {
     page: 1,
-    limit:50,
-    sortField:'id',
-    sortOrder:'',
+    limit: 50,
+    sortField: 'id',
+    sortOrder: '',
     search: "",
     status: '',
     startDate: "",
@@ -75,7 +75,7 @@ export class AOrdersComponent implements OnInit,OnDestroy {
 
   // Date Filter Properties
   isDropdownOpen = false;
-  
+
 
   datePresets: any = {
     Today: [dayjs().format('YYYY-MM-DD'), dayjs().format('YYYY-MM-DD')],
@@ -112,19 +112,19 @@ export class AOrdersComponent implements OnInit,OnDestroy {
   }
 
   ngOnInit(): void {
-    this.search$.pipe(debounceTime(1000)).subscribe((value)=>{
-          this.filterParams.search =  value;
-          this.reloadOrders();
-        })
+    this.search$.pipe(debounceTime(1000)).subscribe((value) => {
+      this.filterParams.search = value;
+      this.reloadOrders();
+    })
     this.initDropDownFilter();
-    this.allBranches = this.activatedRoute.snapshot.data['branches'];    
+    this.allBranches = this.activatedRoute.snapshot.data['branches'];
     this.loadOrders();
   }
 
   loadOrders() {
     this.ngxSpinnerService.show("actionsLoader")
-    this.ordersService.getOrdersManagement("",this.filterParams).pipe(
-      finalize(()=>this.ngxSpinnerService.hide('actionsLoader')),
+    this.ordersService.getOrdersManagement("", this.filterParams).pipe(
+      finalize(() => this.ngxSpinnerService.hide('actionsLoader')),
       takeUntil(this.destroy$)
     ).subscribe({
       next: (data) => {
@@ -142,29 +142,28 @@ export class AOrdersComponent implements OnInit,OnDestroy {
   }
 
   applyFilter() {
-     this.isDropdownOpen = false;
- 
-     if (this.selectedRange?.startDate && this.selectedRange?.endDate) {
-       this.filterParams.startDate = dayjs(this.selectedRange.startDate).format(
-         'YYYY-MM-DD'
-       );
-       this.filterParams.endDate = dayjs(this.selectedRange.endDate).format('YYYY-MM-DD');
-       this.reloadOrders()
-     } 
- 
-   }
+    this.isDropdownOpen = false;
 
-   onDateSelected(event: any) {
+    if (this.selectedRange?.startDate && this.selectedRange?.endDate) {
+      this.filterParams.startDate = dayjs(this.selectedRange.startDate).format(
+        'YYYY-MM-DD'
+      );
+      this.filterParams.endDate = dayjs(this.selectedRange.endDate).format('YYYY-MM-DD');
+      this.reloadOrders()
+    }
+
+  }
+
+  onDateSelected(event: any) {
     this.selectedRange = event;
     this.applyFilter();
   }
-  reloadOrders():void {
-  this.filterParams.sortOrder = this.filterParams.sortOrder === 1 ? 'asc' : 'desc';
-  this.filterParams.status = this.selectedStatus || "";
-  this.loadOrders()
+  reloadOrders(): void {
+    this.filterParams.sortOrder = this.filterParams.sortOrder === 1 ? 'asc' : 'desc';
+    this.filterParams.status = this.selectedStatus || "";
+    this.loadOrders()
   }
   clear(dt: Table): void {
-console.log("clear");
 
     this.filterParams.startDate = ""
     this.filterParams.endDate = ""
@@ -287,9 +286,9 @@ console.log("clear");
   selectOptions: ISelectOptions[] = [];
   onFilterChange(value: string) {
 
-  this.selectedStatus = value;  
-  this.reloadOrders()
-}
+    this.selectedStatus = value;
+    this.reloadOrders()
+  }
 
   initDropDownFilter(): void {
     this.selectOptions = [
@@ -308,16 +307,16 @@ console.log("clear");
     ];
   }
   loadOrdersLazy(event: TableLazyLoadEvent) {
-  this.filterParams.sortField = event.sortField ?? 'order_date';
-  this.filterParams.limit = event.rows ?? 50;
-  this.filterParams.page = (event.first ?? 0) / this.filterParams.limit + 1;
-  this.filterParams.sortOrder = event.sortOrder === 1 ? 'asc' : event.sortOrder === -1 ? 'desc' : '';
-  this.loadOrders();
-}
-onSearchInput(event: Event) {
-  const input = event.target as HTMLInputElement;
-  this.search$.next(input.value);
-}
+    this.filterParams.sortField = event.sortField ?? 'order_date';
+    this.filterParams.limit = event.rows ?? 50;
+    this.filterParams.page = (event.first ?? 0) / this.filterParams.limit + 1;
+    this.filterParams.sortOrder = event.sortOrder === 1 ? 'asc' : event.sortOrder === -1 ? 'desc' : '';
+    this.loadOrders();
+  }
+  onSearchInput(event: Event) {
+    const input = event.target as HTMLInputElement;
+    this.search$.next(input.value);
+  }
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete()

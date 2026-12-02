@@ -328,7 +328,6 @@ export class DashboardSideBarComponent {
     });
   }
   handleLoyaltyPoints() {
-    console.log('Loyalty toggled: ');
     this._ConfirmationService.confirm({
       message: `Are you you want ${this.loyaltyPointsStatus ? 'deactivate' : 'activate'} loyalty points`,
       header: 'Loyalty points confirmation',

@@ -87,7 +87,6 @@ export class EComboBoxesLimitsAddComponent {
       ].categories.filter((response: Category) => response.id !== 25);
       this.products = this.activatedRoute.snapshot.data['products'].products;
     }
-    console.log(this.products);
     if (this.activatedRoute.snapshot.data['comboOffers']) {
       if (this.router.url.includes('edit')) {
         this.isEditing = true;
@@ -95,7 +94,6 @@ export class EComboBoxesLimitsAddComponent {
         this.pieceName = JSON.parse(
           localStorage.getItem('combo')!,
         ).getproduct.en_food_name;
-        console.log('Piece Details', this.pieceName);
         this.limitId = JSON.parse(localStorage.getItem('combo')!).id;
         this.submitForm.patchValue(JSON.parse(localStorage.getItem('combo')!));
         this.submitForm.get('product_id')?.clearValidators();

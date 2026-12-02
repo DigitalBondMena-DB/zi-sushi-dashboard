@@ -97,8 +97,6 @@ export class COrdersDetailsComponent {
     if (this.order.order.promo) {
       this.userPromoCode.push(this.order.order.promo);
     }
-    console.log('allllllllllll orders ', this.order.order.combo_id);
-    console.log('allllllllllll orders ', this.order.order);
     this.userOrders = this.order.orderdetails;
     this.allBranches = this.activatedRoute.snapshot.data['branches'];
   }
@@ -165,11 +163,11 @@ export class COrdersDetailsComponent {
       const disCountAppValue = this.convertStringToNumber(appDiscount);
       // Build the happy hours row only if value is not zero
       const printedReceiptRows = {
-        appDiscountRow: disCountAppValue !==0? 
-        `<tr>
+        appDiscountRow: disCountAppValue !== 0 ?
+          `<tr>
               <td>App Discount:</td>
               <td>${disCountAppValue}</td>
-            </tr>`:''
+            </tr>`: ''
         ,
         happyRow:
           happyValue !== 0
@@ -188,7 +186,7 @@ export class COrdersDetailsComponent {
   `
             : '',
       };
-      
+
 
       printWindow?.document.write(`
         <html>
@@ -362,7 +360,6 @@ export class COrdersDetailsComponent {
   getCounters() {
     const length = this.userOrders.length;
     this.counter = Array.from({ length }, (_, i) => i);
-    console.log(this.counter);
   }
 
   convertStringToNumber(value: string): number {

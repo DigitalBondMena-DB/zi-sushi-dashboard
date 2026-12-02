@@ -163,7 +163,6 @@ export class BPromoCodeIdComponent implements OnInit {
       if (promoCode.users && promoCode.users.length > 0) {
         this.allUsers.set(promoCode.users);
       }
-      console.log(promoCode, 'promoCode');
       // Create a copy of voucher data and set the users field to just the IDs
       const promoCodeFormData = { ...promoCode, users: userIds };
       this.submitForm.patchValue(promoCodeFormData);
@@ -297,7 +296,6 @@ export class BPromoCodeIdComponent implements OnInit {
   onSearchChange(event: Event): void {
     const target = event.target as HTMLInputElement;
     this.searchTerm = target.value.trim();
-    console.log(this.searchTerm);
     this.searchSubject.next(this.searchTerm);
   }
 

@@ -207,15 +207,6 @@ export class BVoucherIdComponent implements OnInit {
   saveForm(): void {
     this.submitForm.markAllAsTouched();
     if (this.submitForm.invalid) {
-      // Log which controls are invalid
-      Object.keys(this.submitForm.controls).forEach((key) => {
-        const control = this.submitForm.get(key);
-        console.log(control);
-        if (control?.invalid) {
-          console.log(`Control ${key} is invalid:`, control.errors);
-        }
-      });
-
       this.messageService.add({
         severity: 'error',
         summary: 'Error',
@@ -229,7 +220,6 @@ export class BVoucherIdComponent implements OnInit {
     this.errorMessage.set('');
 
     const formValue = this.submitForm.value;
-    console.log(this.submitForm);
     // Format expiration date to YYYY-MM-DD
     const expirationDate =
       formValue.expiration_date instanceof Date
@@ -306,7 +296,6 @@ export class BVoucherIdComponent implements OnInit {
   onSearchChange(event: Event): void {
     const target = event.target as HTMLInputElement;
     this.searchTerm = target.value.trim();
-    console.log(this.searchTerm);
     this.searchSubject.next(this.searchTerm);
   }
 

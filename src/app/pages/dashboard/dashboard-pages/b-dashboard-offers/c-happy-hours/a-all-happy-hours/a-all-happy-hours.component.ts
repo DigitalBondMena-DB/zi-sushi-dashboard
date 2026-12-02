@@ -86,20 +86,21 @@ export class AAllHappyHoursComponent {
   fetchData() {
     this.loading = true;
     this.happyHoursService.getHappyHours().subscribe(
-      {next:(response) => {
-        console.log('response Happy hours', response);
-        this.happyHoursData = response.data;
-        this.filteredHappyHours = [...this.happyHoursData];
-        this.loading = false;
-      },
-      error:() => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load Happy Hours',
-        });
-        this.loading = false;
-      }}
+      {
+        next: (response) => {
+          this.happyHoursData = response.data;
+          this.filteredHappyHours = [...this.happyHoursData];
+          this.loading = false;
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to load Happy Hours',
+          });
+          this.loading = false;
+        }
+      }
     );
   }
 
@@ -107,68 +108,67 @@ export class AAllHappyHoursComponent {
   toggleCategoryStatus(happyHours: IHappyHours) {
     this.ngxSpinnerService.show('actionsLoader');
     this.messageService.clear();
-      this.happyHoursService
-        .toggleHappyHoursStatus(happyHours.id).pipe(
-          finalize(() => {
-        timer(200).subscribe(() =>
+    this.happyHoursService
+      .toggleHappyHoursStatus(happyHours.id).pipe(
+        finalize(() => {
+          timer(200).subscribe(() =>
             this.ngxSpinnerService.hide('actionsLoader')
           );
-      })
-    ).subscribe(
-          {
-            next:(response) => {
-          happyHours.is_active = response.data.is_active? 1:0; 
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Updated',
-            detail: `Happy Hours ${
-              response.data.is_active ? 'Enabled' : 'Disabled'
-            } successfully`,
-          });
-        },
-      error:()=>{
-        this.messageService.add({
-            severity: 'error',
-            summary: 'Updated',
-            detail: `something wrong when change Happy Hours status`,
-          });
-      }
-    }
+        })
+      ).subscribe(
+        {
+          next: (response) => {
+            happyHours.is_active = response.data.is_active ? 1 : 0;
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Updated',
+              detail: `Happy Hours ${response.data.is_active ? 'Enabled' : 'Disabled'
+                } successfully`,
+            });
+          },
+          error: () => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Updated',
+              detail: `something wrong when change Happy Hours status`,
+            });
+          }
+        }
       );
   }
 
   // Add local sorting method
   onSort(event: any) {
-  const field = event.field;
-  const order = event.order; // 1 = ASC, -1 = DESC
-  
-  this.filteredHappyHours = [...this.filteredHappyHours].sort((a:any, b:any) => {
-    // 2- Sort Time (convert string to real Date time comparison)
-    if (field === 'start_time' || field === 'end_time') {
-      const timeA = this.convertTimeToMinutes(a[field]);
-      const timeB = this.convertTimeToMinutes(b[field]);
-      return (timeA - timeB) * order;
-    }
+    const field = event.field;
+    const order = event.order; // 1 = ASC, -1 = DESC
 
-    // 3- Sort Discount Percentage (number sorting)
-    if (field === 'discount_percentage') {
-      return (a.discount_percentage - b.discount_percentage) * order;
-    }
+    this.filteredHappyHours = [...this.filteredHappyHours].sort((a: any, b: any) => {
+      // 2- Sort Time (convert string to real Date time comparison)
+      if (field === 'start_time' || field === 'end_time') {
+        const timeA = this.convertTimeToMinutes(a[field]);
+        const timeB = this.convertTimeToMinutes(b[field]);
+        return (timeA - timeB) * order;
+      }
 
-    // Default fallback sort (ID)
-    if (field === 'id') {
-      return (a.id - b.id) * order;
-    }
+      // 3- Sort Discount Percentage (number sorting)
+      if (field === 'discount_percentage') {
+        return (a.discount_percentage - b.discount_percentage) * order;
+      }
 
-    return 0;
-  });
-}
+      // Default fallback sort (ID)
+      if (field === 'id') {
+        return (a.id - b.id) * order;
+      }
 
-// Helper to convert "HH:mm" to minutes for correct time sorting
-convertTimeToMinutes(time: string): number {
-  const [hours, minutes] = time.split(':').map(Number);
-  return hours * 60 + minutes;
-}
+      return 0;
+    });
+  }
+
+  // Helper to convert "HH:mm" to minutes for correct time sorting
+  convertTimeToMinutes(time: string): number {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+  }
 
 
   onGlobalFilter(dt: Table, event: any) {

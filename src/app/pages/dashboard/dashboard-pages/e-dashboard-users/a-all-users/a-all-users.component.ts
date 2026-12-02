@@ -195,12 +195,11 @@ export class AAllUsersComponent {
         this.ngxSpinnerService.show("actionsLoader");
         const SelectedUsers = this.selectedUsers.map((user) => user.id);
         let data = { users_ids: SelectedUsers, admin_status: 0 };
-        console.log(SelectedUsers);
         this.usersService.disableSelectedUsers("1", data).subscribe((response) => {
           this.loadProducts(this.currentPage, this.rowsPerPage);
         });
       },
-      reject: () => {},
+      reject: () => { },
     });
   }
   enableSelectedUsers(): void {
@@ -217,12 +216,11 @@ export class AAllUsersComponent {
         this.ngxSpinnerService.show("actionsLoader");
         const SelectedUsers = this.selectedUsers.map((user) => user.id);
         let data = { users_ids: SelectedUsers, admin_status: 1 };
-        console.log(SelectedUsers);
         this.usersService.disableSelectedUsers("1", data).subscribe((response) => {
           this.loadProducts(this.currentPage, this.rowsPerPage);
         });
       },
-      reject: () => {},
+      reject: () => { },
     });
   }
 }

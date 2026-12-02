@@ -33,7 +33,6 @@ export class BDetailsVoucherComponent {
   getVoucherData(): void {
     this.route.data.subscribe((data) => {
       this.voucherData = data['voucher'];
-      console.log(this.voucherData);
       this.isLoading = true;
     });
   }

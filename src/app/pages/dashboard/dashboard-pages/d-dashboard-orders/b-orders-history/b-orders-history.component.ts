@@ -42,7 +42,7 @@ dayjs.extend(isSameOrBefore);
     NgxDaterangepickerMd,
     NoDataFoundBannerComponent,
     TooltipModule
-],
+  ],
   templateUrl: './b-orders-history.component.html',
   styleUrl: './b-orders-history.component.scss',
   providers: [MessageService],
@@ -61,7 +61,7 @@ export class BOrdersHistoryComponent implements OnInit, OnDestroy {
   private activatedRoute = inject(ActivatedRoute);
   messageService = inject(MessageService);
   selectedStatus: string = '';
-  
+
   isSingleDatePicker = false;
   selectedRange: any = {
     startDate: dayjs().subtract(7, 'day').toDate(),
@@ -87,8 +87,8 @@ export class BOrdersHistoryComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.search$.pipe(debounceTime(1000)).subscribe((value)=>{
-      this.filterParams.search =  value;
+    this.search$.pipe(debounceTime(1000)).subscribe((value) => {
+      this.filterParams.search = value;
       this.reloadOrders();
     })
     this.allBranches = this.activatedRoute.snapshot.data['branches'];
@@ -98,8 +98,8 @@ export class BOrdersHistoryComponent implements OnInit, OnDestroy {
 
   loadOrders() {
     this.ngxSpinnerService.show("actionsLoader")
-    this.ordersService.getAllOrders("",this.filterParams).pipe(
-      finalize(()=>{this.ngxSpinnerService.hide("actionsLoader")}),
+    this.ordersService.getAllOrders("", this.filterParams).pipe(
+      finalize(() => { this.ngxSpinnerService.hide("actionsLoader") }),
       takeUntil(this.destroy$)
     ).subscribe({
       next: (data) => {
@@ -107,7 +107,7 @@ export class BOrdersHistoryComponent implements OnInit, OnDestroy {
 
         this.orders = this.allOrders.orders.data;
         this.totalRecords = data.orders.total;
-        
+
       },
       error: (error) => {
         console.error('Failed to load orders', error);
@@ -220,13 +220,13 @@ export class BOrdersHistoryComponent implements OnInit, OnDestroy {
   }
 
   // Dropdown
-  
+
   selectOptions: ISelectOptions[] = [];
   onFilterChange(value: string) {
 
-  this.selectedStatus = value;  
-  this.reloadOrders()
-}
+    this.selectedStatus = value;
+    this.reloadOrders()
+  }
 
   initDropDownFilter(): void {
     this.selectOptions = [
@@ -254,7 +254,6 @@ export class BOrdersHistoryComponent implements OnInit, OnDestroy {
   }
 
   clear(dt: Table): void {
-console.log("clear");
 
     this.filterParams.startDate = ""
     this.filterParams.endDate = ""
@@ -327,25 +326,25 @@ console.log("clear");
   onDateSelected(event: any) {
     this.selectedRange = event;
   }
-  reloadOrders():void {
-  this.filterParams.sortOrder = this.filterParams.sortOrder === 1 ? 'asc' : 'desc';
-  this.filterParams.status = this.selectedStatus || "";
-  this.loadOrders()
+  reloadOrders(): void {
+    this.filterParams.sortOrder = this.filterParams.sortOrder === 1 ? 'asc' : 'desc';
+    this.filterParams.status = this.selectedStatus || "";
+    this.loadOrders()
   }
-loadOrdersLazy(event: TableLazyLoadEvent) {
-  this.filterParams.sortField = event.sortField ?? 'order_date';
-  this.filterParams.limit = event.rows ?? 50;
-  this.filterParams.page = (event.first ?? 0) / this.filterParams.limit + 1;
-  this.filterParams.sortOrder = event.sortOrder === 1 ? 'asc' : event.sortOrder === -1 ? 'desc' : '';
-  this.loadOrders();
-}
-onSearchInput(event: Event) {
-  const input = event.target as HTMLInputElement;
-  this.search$.next(input.value);
-}
+  loadOrdersLazy(event: TableLazyLoadEvent) {
+    this.filterParams.sortField = event.sortField ?? 'order_date';
+    this.filterParams.limit = event.rows ?? 50;
+    this.filterParams.page = (event.first ?? 0) / this.filterParams.limit + 1;
+    this.filterParams.sortOrder = event.sortOrder === 1 ? 'asc' : event.sortOrder === -1 ? 'desc' : '';
+    this.loadOrders();
+  }
+  onSearchInput(event: Event) {
+    const input = event.target as HTMLInputElement;
+    this.search$.next(input.value);
+  }
 
-ngOnDestroy(): void {
+  ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete()
-}
+  }
 }

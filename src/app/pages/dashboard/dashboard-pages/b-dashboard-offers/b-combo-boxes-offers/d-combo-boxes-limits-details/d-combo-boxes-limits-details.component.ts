@@ -66,8 +66,6 @@ export class DComboBoxesLimitsDetailsComponent {
 
   ngOnInit(): void {
     this.products = this.activatedRoute.snapshot.data["products"].products;
-    console.log(this.activatedRoute.snapshot.data["products"]);
-    console.log(this.products);
     this.loadLimits();
   }
 
@@ -78,7 +76,6 @@ export class DComboBoxesLimitsDetailsComponent {
           this.categories = this.activatedRoute.snapshot.data["category"].categories;
           this.limits = products.combo.limits;
           this.combo = products;
-          console.log(products);
         },
       });
     });
@@ -86,7 +83,6 @@ export class DComboBoxesLimitsDetailsComponent {
 
   editPicePrice(picePrice: ProductsPieces) {
     localStorage.setItem("combo", JSON.stringify(picePrice));
-    console.log("picePrice",picePrice);
     this.route.navigate([`/dashboard/offers/combo/limits-edit/${this.combo.combo.id}`]);
   }
 

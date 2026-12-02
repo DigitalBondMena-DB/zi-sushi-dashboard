@@ -64,7 +64,6 @@ export class EProductsChoicesComponent {
     this.activatedRoute.paramMap.subscribe((params) => {
       this.productsService.getProductById(params.get("id")!).subscribe({
         next: (products) => {
-          console.log(products);
           this.choices = products.choices;
           this.product = products;
         },

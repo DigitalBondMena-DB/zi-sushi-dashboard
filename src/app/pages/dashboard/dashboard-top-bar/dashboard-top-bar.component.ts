@@ -116,10 +116,8 @@ export class DashboardTopBarComponent {
   }
 
   fetchNotifications() {
-    console.log('fetchNotifications');
     this.ordersService.getCurrentOrders().subscribe({
       next: (response) => {
-        console.log('responseeeeeeeeee', response.orders.length);
         if (!response?.orders) return;
 
         const currentOrderCount = response.orders.length;
@@ -131,10 +129,8 @@ export class DashboardTopBarComponent {
         }
         if (currentOrderCount > this.lastSeenOrderCount) {
           this.unseenOrdersCount = currentOrderCount - this.lastSeenOrderCount;
-          console.log('before alert', this.showAlert);
           if (!this.showAlert) {
             this.showAlert = true;
-            console.log('before alert', this.showAlert);
             this.audio
               .play()
               .catch(() => console.warn('Audio blocked by browser'));
@@ -143,14 +139,10 @@ export class DashboardTopBarComponent {
         }
         this.previousOrders = [...response.orders];
         this.notifications = response.orders;
-        console.log('this.notifications', this.notifications.length);
       },
       error: (error) => {
-        console.log('error', error);
-      },
-      complete: () => {
-        console.log('complete');
-      },
+        console.error('error', error);
+      }
     });
   }
 
