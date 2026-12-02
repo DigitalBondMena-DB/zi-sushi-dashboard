@@ -38,6 +38,7 @@ export interface ICustomOffer {
   is_active: boolean;
   apply_tax: boolean;
   apply_service: boolean;
+  show_on_home?: boolean;
   include_half_mirror: boolean;
   categories: ICustomOfferCategory[];
   excluded_products: ICustomOfferExcludedProduct[];
@@ -73,6 +74,7 @@ export interface ICustomOfferPayload {
   is_active: boolean;
   apply_tax: boolean;
   apply_service: boolean;
+  show_on_home: boolean;
   include_half_mirror: boolean;
   category_ids: number[];
   excluded_product_ids?: number[];

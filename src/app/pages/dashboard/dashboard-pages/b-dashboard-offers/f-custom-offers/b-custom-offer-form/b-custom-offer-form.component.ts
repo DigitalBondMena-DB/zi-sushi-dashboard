@@ -217,6 +217,7 @@ export class BCustomOfferFormComponent implements OnInit {
         is_active: [true, Validators.required],
         apply_tax: [true, Validators.required],
         apply_service: [false, Validators.required],
+        show_on_home: [false, Validators.required],
       },
       {
         validators: [this.timeRangeValidator, this.dateRangeValidator],
@@ -345,6 +346,7 @@ export class BCustomOfferFormComponent implements OnInit {
       is_active: Boolean(offer.is_active),
       apply_tax: Boolean(offer.apply_tax),
       apply_service: Boolean(offer.apply_service),
+      show_on_home: Boolean(offer.show_on_home),
     });
 
     this.setAllDayState(startTime === '00:00' && endTime === '23:59');
@@ -929,6 +931,7 @@ export class BCustomOfferFormComponent implements OnInit {
       is_active: Boolean(val.is_active),
       apply_tax: Boolean(val.apply_tax),
       apply_service: Boolean(val.apply_service),
+      show_on_home: Boolean(val.show_on_home),
       include_half_mirror: false,
       category_ids: val.category_ids || [],
       excluded_product_ids: validExcluded,
