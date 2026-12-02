@@ -1,7 +1,7 @@
 
 const bases = {
     production: "https://zisushi.com/zisushitest/api/",
-    testing: "https://zisushi.com/ziApiDev/api/",
+    testing: "https://dev.zi.zisushi.com/api/",
 };
 
 const WEB_SITE_BASE_URL = bases.testing;

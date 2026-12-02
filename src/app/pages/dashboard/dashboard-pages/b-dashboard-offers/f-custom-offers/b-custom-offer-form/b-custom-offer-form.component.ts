@@ -195,7 +195,7 @@ export class BCustomOfferFormComponent implements OnInit {
           ],
         ],
         discount_percentage: [
-          null,
+          0,
           [Validators.required, Validators.min(0), Validators.max(100)],
         ],
         schedule_type: ['weekdays' as CustomOfferScheduleType, Validators.required],
