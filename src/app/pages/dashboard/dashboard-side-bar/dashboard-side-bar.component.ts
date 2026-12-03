@@ -81,15 +81,17 @@ export class DashboardSideBarComponent {
                 },
               ]
               : []),
-            ...(this.isOffersActive
-              ? [
-                {
-                  label: 'Free Choice Offer',
-                  icon: 'pi pi-fw pi-box',
-                  routerLink: ['/dashboard/offers/combo'],
-                },
-              ]
-              : []),
+            ...(
+              // this.isOffersActive
+              true
+                ? [
+                  {
+                    label: 'Free Choice Offer',
+                    icon: 'pi pi-fw pi-box',
+                    routerLink: ['/dashboard/offers/combo'],
+                  },
+                ]
+                : []),
             {
               label: 'Promo Codes',
               icon: 'pi pi-fw pi-qrcode',

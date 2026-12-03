@@ -33,6 +33,7 @@
             (onChange)="onFilterCategoryChange($event.value); DdCategory.showClear = true" placeholder="Category (EN)"
             [showClear]="false" [autoZIndex]="true"></p-dropdown>
         </th>
+        <th class="text-center">Order</th>
         <th class="text-center">
           <!-- Normal Dropdown without filter icon or overlay -->
           <p-dropdown #Dd class="mx-auto" styleClass="mx-auto" [ngModel]="selectedStatus" [options]="selectOptions"
@@ -55,6 +56,9 @@
         </td>
         <td class="text-center">{{ product.en_food_name }}</td>
         <td class="text-center">{{ product.category.en_name }}</td>
+        <td class="text-center">
+          <app-order-input [item]="product" place="products"></app-order-input>
+        </td>
         <!-- <td class="text-center">{{ product.price | currency : " EGP " }}</td> -->
         <td class="text-center">
           <p-inputSwitch [trueValue]="1" [falseValue]="0" [ngModel]="product.status"
@@ -95,7 +99,7 @@
 
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="9">
+        <td colspan="10">
           <div>
             <div class="h-48 flex justify-center items-center flex-col">
               <app-no-data-found-banner></app-no-data-found-banner>

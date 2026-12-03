@@ -15,6 +15,7 @@ import { ComboData } from "../../../../../../core/Interfaces/b-combo/IGetAllComb
 import { ComboService } from "../../../../../../core/services/b-combo/combo.service";
 import { LoadingDataBannerComponent } from "../../../../../../shared/components/loading-data-banner/loading-data-banner.component";
 import { NoDataFoundBannerComponent } from "../../../../../../shared/components/no-data-found-banner/no-data-found-banner.component";
+import { OrderInputComponent } from "../../../../../../shared/components/order-input/order-input.component";
 import { ISelectOptions } from "../../../../../../core/Interfaces/core/ISelectOptions";
 
 @Component({
@@ -33,6 +34,7 @@ import { ISelectOptions } from "../../../../../../core/Interfaces/core/ISelectOp
     RouterLink,
     CurrencyPipe,
     NoDataFoundBannerComponent,
+    OrderInputComponent,
   ],
   templateUrl: "./a-combo-boxes-all.component.html",
   styleUrl: "./a-combo-boxes-all.component.scss",

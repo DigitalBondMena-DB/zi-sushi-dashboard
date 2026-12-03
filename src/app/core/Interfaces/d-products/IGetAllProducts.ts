@@ -29,6 +29,7 @@ export interface productsData {
   product_choice_state: number;
   product_counter: number;
   status: number;
+  sort_order?: number | null;
   category_id: number;
   created_at: string;
   updated_at: string;

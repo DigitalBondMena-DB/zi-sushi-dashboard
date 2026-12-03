@@ -39,6 +39,7 @@
         <th class="text-center" pSortableColumn="ar_name">Name (AR) <p-sortIcon field="ar_name"></p-sortIcon></th>
         <th class="text-center" pSortableColumn="pieces">Pieces <p-sortIcon field="pieces"></p-sortIcon></th>
         <th class="text-center" pSortableColumn="prices">Price <p-sortIcon field="prices"></p-sortIcon></th>
+        <th class="text-center">Order</th>
         <th class="text-center">
           <!-- Normal Dropdown without filter icon or overlay -->
           <p-dropdown
@@ -64,6 +65,9 @@
         <td class="text-center">{{ comboBox.ar_name }}</td>
         <td class="text-center">{{ comboBox.pieces }}</td>
         <td class="text-center">{{ comboBox.prices | currency : " EGP " }}</td>
+        <td class="text-center">
+          <app-order-input [item]="comboBox" place="combos"></app-order-input>
+        </td>
         <td class="text-center">
           <p-inputSwitch
             [trueValue]="1"
@@ -103,7 +107,7 @@
 
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="9">
+        <td colspan="10">
           <div>
             <div class="h-48 flex justify-center items-center flex-col">
               <app-no-data-found-banner></app-no-data-found-banner>

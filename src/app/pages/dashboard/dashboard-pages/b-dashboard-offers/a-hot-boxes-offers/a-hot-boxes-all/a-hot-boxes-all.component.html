@@ -25,6 +25,7 @@
         <th class="text-center">Name (EN)</th>
         <th class="text-center">Name (AR)</th>
         <th class="text-center">Price</th>
+        <th class="text-center">Order</th>
         <th class="text-center" pSortableColumn="status">Status <p-sortIcon field="status"></p-sortIcon></th>
         <th class="text-center">Actions</th>
         <th class="text-center">View</th>
@@ -41,6 +42,9 @@
         <td class="text-center">{{ box.en_food_name }}</td>
         <td class="text-center">{{ box.ar_food_name }}</td>
         <td class="text-center">{{ box.price | currency : " EGP " }}</td>
+        <td class="text-center">
+          <app-order-input [item]="box" place="hotboxes"></app-order-input>
+        </td>
         <td class="text-center">
           <p-inputSwitch [trueValue]="1" [falseValue]="0" [ngModel]="box.status"
             (onChange)="toggleBoxStatus(box)"></p-inputSwitch>
@@ -60,7 +64,7 @@
 
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="6">
+        <td colspan="9">
           <div>
             <div class="h-48 flex justify-center items-center flex-col">
               <app-no-data-found-banner></app-no-data-found-banner>

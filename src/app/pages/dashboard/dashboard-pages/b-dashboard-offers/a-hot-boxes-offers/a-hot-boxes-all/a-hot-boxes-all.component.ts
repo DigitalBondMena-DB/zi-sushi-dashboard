@@ -15,6 +15,7 @@ import { HotboxData, IGetAllHotBoxes } from "../../../../../../core/Interfaces/c
 import { HotBoxesService } from "../../../../../../core/services/c-hot-boxes/hot-boxes.service";
 import { LoadingDataBannerComponent } from "../../../../../../shared/components/loading-data-banner/loading-data-banner.component";
 import { NoDataFoundBannerComponent } from "../../../../../../shared/components/no-data-found-banner/no-data-found-banner.component";
+import { OrderInputComponent } from "../../../../../../shared/components/order-input/order-input.component";
 import { WEB_SITE_IMG_URL } from "../../../../../../core/constants/WEB_SITE_BASE_UTL";
 @Component({
   selector: "app-a-hot-boxes-all",
@@ -33,6 +34,7 @@ import { WEB_SITE_IMG_URL } from "../../../../../../core/constants/WEB_SITE_BASE
     NgOptimizedImage,
     CurrencyPipe,
     NoDataFoundBannerComponent,
+    OrderInputComponent,
   ],
   templateUrl: "./a-hot-boxes-all.component.html",
   styleUrl: "./a-hot-boxes-all.component.scss",

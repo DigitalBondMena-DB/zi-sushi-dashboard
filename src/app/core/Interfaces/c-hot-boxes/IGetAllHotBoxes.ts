@@ -14,6 +14,7 @@ export interface HotboxData {
   product_choice_state: number;
   product_counter: number;
   status: number;
+  sort_order?: number | null;
   category_id: number;
   taxes_value: null;
   services_value: null;

@@ -24,6 +24,7 @@ export interface ComboData {
   en_name: string;
   ar_name: string;
   status: number;
+  sort_order?: number | null;
   created_at: string;
   updated_at: string;
   limits: Limit[];

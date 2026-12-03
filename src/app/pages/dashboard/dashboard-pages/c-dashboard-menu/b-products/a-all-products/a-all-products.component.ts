@@ -15,6 +15,7 @@ import { IGetAllProducts, productsData } from "../../../../../../core/Interfaces
 import { ProductsService } from "../../../../../../core/services/d-products/products.service";
 import { LoadingDataBannerComponent } from "../../../../../../shared/components/loading-data-banner/loading-data-banner.component";
 import { NoDataFoundBannerComponent } from "../../../../../../shared/components/no-data-found-banner/no-data-found-banner.component";
+import { OrderInputComponent } from "../../../../../../shared/components/order-input/order-input.component";
 import { ISelectOptions } from "../../../../../../core/Interfaces/core/ISelectOptions";
 import { IGetProductsCategories } from "../../../../../../core/Interfaces/d-products/IGetProductsCategories";
 import { WEB_SITE_IMG_URL } from "../../../../../../core/constants/WEB_SITE_BASE_UTL";
@@ -35,6 +36,7 @@ import { WEB_SITE_IMG_URL } from "../../../../../../core/constants/WEB_SITE_BASE
     RouterLink,
     NgOptimizedImage,
     NoDataFoundBannerComponent,
+    OrderInputComponent,
   ],
   templateUrl: "./a-all-products.component.html",
   styleUrl: "./a-all-products.component.scss",
