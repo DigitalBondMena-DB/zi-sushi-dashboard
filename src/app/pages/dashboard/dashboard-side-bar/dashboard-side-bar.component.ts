@@ -82,8 +82,7 @@ export class DashboardSideBarComponent {
               ]
               : []),
             ...(
-              // this.isOffersActive
-              true
+              this.isOffersActive
                 ? [
                   {
                     label: 'Free Choice Offer',
