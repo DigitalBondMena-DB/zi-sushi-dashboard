@@ -5,23 +5,13 @@
       {{ order.order.user.name }}'s Order
     </h2>
     <div class="flex justify-end">
-      <button
-        icon="pi pi-angle-double-left"
-        pButton
-        label="Back"
-        class="p-button-text"
-        (click)="backToOrders()"
-      ></button>
+      <button icon="pi pi-angle-double-left" pButton label="Back" class="p-button-text"
+        (click)="backToOrders()"></button>
     </div>
   </div>
   <!-- User Details -->
   <p-card header="User Details" styleClass="shadow-lg border">
-    <p-table
-      [value]="userDetails"
-      [paginator]="false"
-      [rows]="5"
-      responsiveLayout="scroll"
-    >
+    <p-table [value]="userDetails" [paginator]="false" [rows]="5" responsiveLayout="scroll">
       <ng-template pTemplate="header">
         <tr>
           <th class="text-center">ID</th>
@@ -45,12 +35,7 @@
 
   <!-- Order Details -->
   <p-card header="Order Details" styleClass="shadow-lg border">
-    <p-table
-      [value]="userDetails"
-      [paginator]="false"
-      [rows]="5"
-      responsiveLayout="scroll"
-    >
+    <p-table [value]="userDetails" [paginator]="false" [rows]="5" responsiveLayout="scroll">
       <ng-template pTemplate="header">
         <tr>
           <th class="text-center">ID</th>
@@ -66,15 +51,9 @@
           <td class="text-center">{{ order.order.order_time }}</td>
           <td [ngClass]="getStatusClass(order.order.status)">
             <div class="mt-3">
-              <p-dropdown
-                [filter]="true"
-                [options]="getAvailableStatusOptions(order.order.status)"
-                [(ngModel)]="order.order.status"
-                (onChange)="updateOrderStatus(order.order, true)"
-                placeholder="Update Status"
-                optionLabel="label"
-                optionValue="value"
-              >
+              <p-dropdown [filter]="true" [options]="getAvailableStatusOptions(order.order.status)"
+                [(ngModel)]="order.order.status" (onChange)="updateOrderStatus(order.order, true)"
+                placeholder="Update Status" optionLabel="label" optionValue="value">
                 <!-- ✅ Selected item template (fixes missing icon when selecting) -->
                 <ng-template pTemplate="selectedItem" let-selected>
                   <i [class]="selected.icon" class="mr-2"></i>
@@ -96,13 +75,8 @@
 
   <!-- Address Details -->
   <p-card header="Address Details" styleClass="shadow-lg border">
-    <p-table
-      [value]="userAddress"
-      [paginator]="false"
-      [rows]="5"
-      responsiveLayout="scroll"
-      styleClass="fixed-width-table"
-    >
+    <p-table [value]="userAddress" [paginator]="false" [rows]="5" responsiveLayout="scroll"
+      styleClass="fixed-width-table">
       <ng-template pTemplate="header">
         <tr>
           <th class="text-center">City</th>
@@ -113,16 +87,10 @@
       <ng-template pTemplate="body" let-user>
         <tr>
           <td class="text-center">{{ findBranches(order.order.branch_id) }}</td>
-          <td
-            [title]="order.order.sub_location_title"
-            class="text-center text-wrap word-break"
-          >
+          <td [title]="order.order.sub_location_title" class="text-center text-wrap word-break">
             {{ order.order.sub_location_title }}
           </td>
-          <td
-            [title]="order.order.addressinfo!.address"
-            class="text-center text-wrap word-break"
-          >
+          <td [title]="order.order.addressinfo!.address" class="text-center text-wrap word-break">
             {{ order.order.addressinfo!.address }}
           </td>
         </tr>
@@ -132,12 +100,7 @@
   <!-- Promo Details -->
   @if (order.order.promo) {
   <p-card header="Promo Code" styleClass="shadow-lg border">
-    <p-table
-      [value]="userPromoCode"
-      [paginator]="false"
-      [rows]="5"
-      responsiveLayout="scroll"
-    >
+    <p-table [value]="userPromoCode" [paginator]="false" [rows]="5" responsiveLayout="scroll">
       <ng-template pTemplate="header">
         <tr>
           <th class="text-center">ID</th>
@@ -223,31 +186,28 @@
         <tr>
           <td colspan="3" class="text-right font-bold">Subtotal:</td>
           <td class="text-center font-bold">
-            {{ order.order.sub_total | currency : " EGP " }}
+            {{ order.pricing.sub_total_before_discount | currency : " EGP " }}
           </td>
         </tr>
+        @if (order.pricing.sub_total_after_discount !== order.pricing.sub_total_before_discount) {
+        <tr>
+          <td colspan="3" class="text-right font-bold">Subtotal After Discount:</td>
+          <td class="text-center font-bold">
+            {{ order.pricing.sub_total_after_discount | currency : " EGP " }}
+          </td>
+        </tr>
+        }
 
         <tr>
           <td colspan="3" class="text-right font-bold">Service Charge:</td>
           <td class="text-center font-bold">
             <span class="flex items-center justify-center gap-2">
-              <p-badge
-                [value]="order.order.service_value / 100 | percent"
-                severity="info"
-                styleClass="mr-2"
-                pTooltip="Service charge percentage"
-                tooltipPosition="top"
-                aria-label="Service charge percentage"
-              ></p-badge>
-              @if (order.order.service_money) {
-              <p-badge
-                [value]="order.order.service_money | currency : ' EGP '"
-                severity="success"
-                pTooltip="Service charge amount"
-                tooltipPosition="top"
-                aria-label="Service charge amount"
-              ></p-badge>
-
+              <p-badge [value]="order.pricing.service_value / 100 | percent" severity="info" styleClass="mr-2"
+                pTooltip="Service charge percentage" tooltipPosition="top"
+                aria-label="Service charge percentage"></p-badge>
+              @if (order.pricing.service_money) {
+              <p-badge [value]="order.pricing.service_money | currency : ' EGP '" severity="success"
+                pTooltip="Service charge amount" tooltipPosition="top" aria-label="Service charge amount"></p-badge>
               }
             </span>
           </td>
@@ -256,112 +216,100 @@
           <td colspan="3" class="text-right font-bold">VAT:</td>
           <td class="text-center font-bold">
             <span class="flex items-center justify-center gap-2">
-              <p-badge
-                [value]="order.order.taxes_value / 100 | percent"
-                severity="warning"
-                styleClass="mr-2"
-                pTooltip="VAT percentage"
-                tooltipPosition="top"
-                aria-label="VAT percentage"
-              ></p-badge>
-              @if (order.order.taxes_money) {
-              <p-badge
-                [value]="order.order.taxes_money | currency : ' EGP '"
-                severity="danger"
-                pTooltip="VAT amount"
-                tooltipPosition="top"
-                aria-label="VAT amount"
-              ></p-badge>
+              <p-badge [value]="order.pricing.taxes_value / 100 | percent" severity="warning" styleClass="mr-2"
+                pTooltip="VAT percentage" tooltipPosition="top" aria-label="VAT percentage"></p-badge>
+              @if (order.pricing.taxes_money) {
+              <p-badge [value]="order.pricing.taxes_money | currency : ' EGP '" severity="danger" pTooltip="VAT amount"
+                tooltipPosition="top" aria-label="VAT amount"></p-badge>
               }
             </span>
           </td>
         </tr>
-        @if(convertStringToNumber(order.order.zi_points_discount)){
-          <tr>
-            <td colspan="3" class="text-right font-bold">Zi Points:</td>
-            <td class="text-center font-bold">
-              <span class="flex items-center justify-center gap-2">
-                <p-badge
-                  [value]="order.order.zi_points_discount | currency : ' EGP '"
-                  severity="contrast"
-                  pTooltip="Zi Points"
-                  tooltipPosition="top"
-                  aria-label="Zi Points"
-                ></p-badge>
-              </span>
-            </td>
-          </tr>
-        }
-        @if(convertStringToNumber(order.order.happy_hours_discount)){
-          <tr>
-            <td colspan="3" class="text-right font-bold">happy hours:</td>
-            <td class="text-center font-bold">
-              <span class="flex items-center justify-center gap-2">
-                <p-badge
-                  [value]="convertStringToNumber(order.order.happy_hours_discount) | currency : ' EGP '"
-                  severity="contrast"
-                  pTooltip="happy hours"
-                  tooltipPosition="top"
-                  aria-label="happy hours"
-                ></p-badge>
-              </span>
-            </td>
-          </tr>
-        }
-        @if(convertStringToNumber(order.order.app_discount)){
-          <tr>
-            <td colspan="3" class="text-right font-bold">App Discount:</td>
-            <td class="text-center font-bold">
-              <span class="flex items-center justify-center gap-2">
-                <p-badge
-                  [value]="convertStringToNumber(order.order.app_discount) | currency : ' EGP '"
-                  severity="contrast"
-                  pTooltip="app discount"
-                  tooltipPosition="top"
-                  aria-label="app discount"
-                ></p-badge>
-              </span>
-            </td>
-          </tr>
-        }
-
-        @if (order.order.promo_code_value) {
+        @if (order.pricing.discounts.zi_points.applied || order.pricing.discounts.zi_points.amount) {
         <tr>
-          <td colspan="3" class="text-right font-bold text-lg">promo code</td>
-          <td class="text-center font-bold text-lg">
+          <td colspan="3" class="text-right font-bold">Zi Points:</td>
+          <td class="text-center font-bold">
             <span class="flex items-center justify-center gap-2">
-              <p-badge
-                [value]="
-                  '-' + order.order.promo_code_value | currency : ' EGP '
-                "
-                severity="warning"
-                pTooltip="promo code value"
-                tooltipPosition="top"
-                aria-label="promo code value"
-              ></p-badge>
+              <p-badge [value]="'-' + order.pricing.discounts.zi_points.amount | currency : ' EGP '" severity="contrast"
+                pTooltip="Zi Points" tooltipPosition="top" aria-label="Zi Points"></p-badge>
             </span>
           </td>
         </tr>
-        } @if (order.order.delivry_value) {
+        }
+        @if (order.pricing.discounts.happy_hours.applied || order.pricing.discounts.happy_hours.amount) {
+        <tr>
+          <td colspan="3" class="text-right font-bold">Happy Hours:</td>
+          <td class="text-center font-bold">
+            <span class="flex items-center justify-center gap-2">
+              <p-badge [value]="'-' + order.pricing.discounts.happy_hours.amount | currency : ' EGP '"
+                severity="contrast" pTooltip="Happy hours" tooltipPosition="top" aria-label="Happy hours"></p-badge>
+            </span>
+          </td>
+        </tr>
+        }
+        @if (order.pricing.discounts.app_discount.applied || order.pricing.discounts.app_discount.amount) {
+        <tr>
+          <td colspan="3" class="text-right font-bold">App Discount:</td>
+          <td class="text-center font-bold">
+            <span class="flex items-center justify-center gap-2">
+              <p-badge [value]="'-' + order.pricing.discounts.app_discount.amount | currency : ' EGP '"
+                severity="contrast" pTooltip="App discount" tooltipPosition="top" aria-label="App discount"></p-badge>
+            </span>
+          </td>
+        </tr>
+        }
+        @if (order.pricing.discounts.voucher.applied || order.pricing.discounts.voucher.amount) {
+        <tr>
+          <td colspan="3" class="text-right font-bold">Voucher Discount:</td>
+          <td class="text-center font-bold">
+            <span class="flex items-center justify-center gap-2">
+              <p-badge [value]="'-' + order.pricing.discounts.voucher.amount | currency : ' EGP '" severity="warning"
+                pTooltip="Voucher discount" tooltipPosition="top" aria-label="Voucher discount"></p-badge>
+            </span>
+          </td>
+        </tr>
+        }
+        @if (order.pricing.discounts.promo_code.applied || order.pricing.discounts.promo_code.amount) {
+        <tr>
+          <td colspan="3" class="text-right font-bold text-lg">
+            Promo Code{{ order.pricing.discounts.promo_code.name ? ' (' + order.pricing.discounts.promo_code.name + ')'
+            : '' }}:
+          </td>
+          <td class="text-center font-bold text-lg">
+            <span class="flex items-center justify-center gap-2">
+              <p-badge [value]="'-' + order.pricing.discounts.promo_code.amount | currency : ' EGP '" severity="warning"
+                pTooltip="Promo code value" tooltipPosition="top" aria-label="Promo code value"></p-badge>
+            </span>
+          </td>
+        </tr>
+        }
+        @if (order.pricing.delivry_value) {
         <tr>
           <td colspan="3" class="text-right font-bold text-lg">Delivery:</td>
           <td class="text-center font-bold text-lg">
             <span class="flex items-center justify-center gap-2">
-              <p-badge
-                [value]="order.order.delivry_value | currency : ' EGP '"
-                severity="danger"
-                pTooltip="Delivery charge"
-                tooltipPosition="top"
-                aria-label="Delivery charge"
-              ></p-badge>
+              <p-badge [value]="order.pricing.delivry_value | currency : ' EGP '" severity="danger"
+                pTooltip="Delivery charge" tooltipPosition="top" aria-label="Delivery charge"></p-badge>
             </span>
           </td>
         </tr>
         }
         <tr>
+          <td colspan="3" class="text-right font-bold">Price Before Discount:</td>
+          <td class="text-center font-bold">
+            {{ order.pricing.price_before_discount | currency : " EGP " }}
+          </td>
+        </tr>
+        <tr>
+          <td colspan="3" class="text-right font-bold text-red-500">Total Discount:</td>
+          <td class="text-center font-bold text-red-500">
+            {{ (order.pricing.discount > 0 ? "-" : "") + order.pricing.discount | currency : " EGP " }}
+          </td>
+        </tr>
+        <tr>
           <td colspan="3" class="text-right font-bold text-lg">Total:</td>
           <td class="text-center font-bold text-lg">
-            {{ order.order.total_price.toFixed(2) | currency : " EGP " }}
+            {{ order.pricing.price_after_discount | currency : " EGP " }}
           </td>
         </tr>
       </ng-template>
@@ -370,13 +318,8 @@
 </div>
 
 <!-- Print Button -->
-<button
-  pButton
-  label="Print Receipt"
-  icon="pi pi-print"
-  class="p-button-outlined"
-  (click)="printOrderReceipt()"
-></button>
+<button pButton label="Print Receipt" icon="pi pi-print" class="p-button-outlined"
+  (click)="printOrderReceipt()"></button>
 
 <!-- Order Receipt -->
 <p-card>
@@ -391,9 +334,9 @@
       <strong>Address Type:</strong> {{ order.order.addressinfo.address_type }}
     </p>
     @if(order.order.note_text) {
-      <p>
-        <strong>Order Note:</strong> {{ order.order.note_text }}
-      </p>
+    <p>
+      <strong>Order Note:</strong> {{ order.order.note_text }}
+    </p>
     }
     @if (order.order.addressinfo.phone) {
     <p><strong>phone number:</strong> {{ order.order.addressinfo.phone }}</p>
@@ -427,63 +370,10 @@
             <span class="font-bold">Subtotal</span>
           </div>
           <span class="font-bold text-primary">{{
-            order.order.sub_total | currency : " EGP "
-          }}</span>
-        </div>
-      </p-card>
-
-      <!-- Service Charge -->
-      <p-card styleClass="mb-3">
-        <div class="flex justify-between items-center">
-          <div class="flex items-center gap-2">
-            <i class="pi pi-percentage text-blue-500"></i>
-            <span class="font-bold">Service Charge</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <p-badge
-              [value]="order.order.service_value / 100 | percent"
-              severity="info"
-            ></p-badge>
-            <span class="font-bold text-blue-500">{{
-              order.order.service_money | currency : " EGP "
+            order.pricing.sub_total_before_discount | currency : " EGP "
             }}</span>
-          </div>
         </div>
       </p-card>
-      <!-- App Discount  -->
-      @if (convertStringToNumber(order.order.app_discount)) {
-      <p-card styleClass="mb-3">
-        <div class="flex justify-between items-center">
-          <div class="flex items-center gap-2">
-            <i class="pi pi-mobile text-pr"></i>
-            <span class="font-bold">App Discount</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-blue-500">{{
-              convertStringToNumber(order.order.app_discount)
-                | currency : " EGP "
-            }}</span>
-          </div>
-        </div>
-      </p-card>
-      }
-      <!-- Zi Points discount  -->
-      @if (convertStringToNumber(order.order.zi_points_discount)) {
-      <p-card styleClass="mb-3">
-        <div class="flex justify-between items-center">
-          <div class="flex items-center gap-2">
-            <i class="pi pi-trophy text-pr text-pr"></i>
-            <span class="font-bold">Zi points Hours</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-blue-500">{{
-              convertStringToNumber(order.order.zi_points_discount)
-                | currency : " EGP "
-            }}</span>
-          </div>
-        </div>
-      </p-card>
-      }
 
       <!-- VAT -->
       <p-card styleClass="mb-3">
@@ -493,19 +383,15 @@
             <span class="font-bold">VAT</span>
           </div>
           <div class="flex items-center gap-2">
-            <p-badge
-              [value]="order.order.taxes_value / 100 | percent"
-              severity="warning"
-            ></p-badge>
+            <p-badge [value]="order.pricing.taxes_value / 100 | percent" severity="warning"></p-badge>
             <span class="font-bold text-blue-500">{{
-              order.order.taxes_money | currency : " EGP "
-            }}</span>
+              order.pricing.taxes_money | currency : " EGP "
+              }}</span>
           </div>
         </div>
       </p-card>
 
       <!-- Delivery -->
-      @if (order.order.delivry_value) {
       <p-card styleClass="mb-3">
         <div class="flex justify-between items-center">
           <div class="flex items-center gap-2">
@@ -513,27 +399,25 @@
             <span class="font-bold">Delivery</span>
           </div>
           <span class="font-bold text-blue-500">{{
-            order.order.delivry_value | currency : " EGP "
-          }}</span>
+            order.pricing.delivry_value | currency : " EGP "
+            }}</span>
         </div>
       </p-card>
-      }
 
-      <!-- Promo Code -->
-      @if (order.order.promo_code_value) {
+      <!-- Total Discount -->
       <p-card styleClass="mb-3">
         <div class="flex justify-between items-center">
           <div class="flex items-center gap-2">
-            <i class="pi pi-ticket text-purple-500"></i>
-            <span class="font-bold">Promo Code</span>
+            <i class="pi pi-minus-circle text-red-500"></i>
+            <span class="font-bold text-red-500">Total Discount</span>
           </div>
           <span class="font-bold text-red-500">{{
-            "-" + order.order.promo_code_value | currency : " EGP "
-          }}</span>
+            (order.pricing.discount > 0 ? "-" : "") + order.pricing.discount | currency : " EGP "
+            }}</span>
         </div>
       </p-card>
-      }
-      <!-- Total -->
+
+      <!-- Total (Price After Discount) -->
       <p-card styleClass="bg-primary-50 border-primary">
         <div class="flex justify-between items-center">
           <div class="flex items-center gap-2">
@@ -541,8 +425,8 @@
             <span class="font-bold text-lg">Total</span>
           </div>
           <span class="font-bold text-lg text-primary">{{
-            order.order.total_price.toFixed(2) | currency : " EGP "
-          }}</span>
+            order.pricing.price_after_discount | currency : " EGP "
+            }}</span>
         </div>
       </p-card>
     </div>
@@ -550,4 +434,5 @@
 </p-card>
 
 } @else {
-<app-loading-data-banner></app-loading-data-banner>ng s }
+<app-loading-data-banner></app-loading-data-banner>
+}

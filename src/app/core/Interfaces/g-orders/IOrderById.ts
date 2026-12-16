@@ -1,23 +1,68 @@
 export interface IOrderById {
   order: Order;
   orderdetails: Orderdetail[];
+  pricing: Pricing;
+}
+
+export interface Pricing {
+  price_before_discount: number;
+  discount: number;
+  price_after_discount: number;
+  sub_total_before_discount: number;
+  sub_total_after_discount: number;
+  taxes_value: number;
+  taxes_money: number;
+  service_value: number;
+  service_money: number;
+  delivry_value: number;
+  combo: any | null;
+  discounts: PricingDiscounts;
+  applied_discounts: any[];
+}
+
+export interface PricingDiscounts {
+  promo_code: {
+    applied: boolean;
+    id: number | null;
+    name: string | null;
+    amount: number;
+  };
+  voucher: {
+    applied: boolean;
+    id: number | null;
+    amount: number;
+  };
+  happy_hours: {
+    applied: boolean;
+    amount: number;
+  };
+  zi_points: {
+    applied: boolean;
+    applied_points: number;
+    amount: number;
+  };
+  app_discount: {
+    applied: boolean;
+    amount: number;
+  };
 }
 
 export interface Orderdetail {
   id: number;
   order_id: number;
   product_id: number;
-  product_piece_price_id: null;
-  product_name: null;
+  product_piece_price_id: number | null;
+  product_name: string | null;
   pieces: null | number;
   price: number;
   quantity: number;
   offer: number;
   state: number;
-  en_choice_name: null;
+  en_choice_name: string | null;
   created_at: string;
   updated_at: string;
-  
+  line_total?: number;
+  is_limited_time?: boolean;
 }
 
 export interface Order {
@@ -25,9 +70,9 @@ export interface Order {
   user_id: number;
   branch_id: number;
   address_id: number;
-  address_information: null;
-  location_id: null;
-  location_title: null;
+  address_information: string | null;
+  location_id: number | null;
+  location_title: string | null;
   sub_location_id: number;
   promo_code_value: number;
   taxes_money: number;
@@ -35,30 +80,39 @@ export interface Order {
   total_price: number;
   taxes_value: number;
   delivry_value: number;
-  zi_points_discount:string;
+  zi_points_discount: string;
   happy_hours_discount: string;
-  app_discount:string;
-  zi_applied_points:number;
+  app_discount: string;
+  zi_applied_points: number;
+  zi_earned_points?: number;
+  zi_final_spend?: number;
+  voucher_id?: number | null;
+  voucher_discount?: number;
   service_value: number;
   service_money: number;
   sub_total: number;
   confirmed_by_user: number;
   status: string;
-  combo_id: number;
-  combo_value: number;
-  combo_name: null;
-  promo_code_id: number;
+  combo_id: number | null;
+  combo_value: string | number;
+  combo_name: string | null;
+  promo_code_id: number | null;
+  promo_code_name?: string | null;
   order_date: string;
-  order_time: null;
+  order_time: string | null;
   created_at: string;
   updated_at: string;
   date: string;
   time: string;
+  can_reorder?: boolean;
+  has_limited_time_offer?: boolean;
+  has_limited_time_product?: boolean;
+  is_limited_time?: boolean;
   user: User;
   sublocationinfo: Sublocationinfo;
   addressinfo: Addressinfo;
-  promo: Promo;
-  note_text?: string;
+  promo: Promo | null;
+  note_text?: string | null;
 }
 
 export interface Promo {
@@ -76,9 +130,10 @@ export interface Addressinfo {
   user_id: number;
   location_id: number;
   sub_location_id: number;
-  phone: null;
-  address_type: null;
+  phone: string | null;
+  address_type: string | null;
   address?: string;
+  active_status?: number;
   created_at: string;
   updated_at: string;
 }
@@ -100,18 +155,18 @@ export interface User {
   name: string;
   phone: string;
   email: string;
-  email_verified_at: null;
+  email_verified_at: string | null;
   role: string;
-  branch_id: number;
-  google_id: null;
-  apple_id: null;
-  device_token: null;
+  branch_id: number | null;
+  google_id: string | null;
+  apple_id: string | null;
+  device_token: string | null;
   admin_status: number;
   deactive_status: number;
   delete_status: number;
-  forget_code: null;
-  verify_code: null;
-  verify_status: null;
+  forget_code: string | null;
+  verify_code: number | null;
+  verify_status: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -138,57 +138,19 @@ export class COrdersDetailsComponent {
 
   printOrderReceipt() {
     const receiptContent = document.getElementById('receipt-section');
+    const pricing = this.order.pricing;
 
-    // Extract values from order object
-    const order = this.order.order; // Assuming order is available in the component
-    const subtotal = order.sub_total;
-    const totalPrice = order.total_price;
-    const serviceCharge = order.service_money;
-    const delivery = order.delivry_value;
-    const happy = order.happy_hours_discount;
-    const appDiscount = order.app_discount;
-    const ziDiscount = order.zi_points_discount;
-    const orderNote = order.note_text;
+    if (!receiptContent || !pricing) {
+      return;
+    }
 
-    const vat = order.taxes_money; // Extracted from total
+    const printWindow = window.open(
+      '',
+      'ZiSushiReceipt',
+      'width=800,height=900'
+    );
 
-    if (receiptContent) {
-      const printWindow = window.open(
-        '',
-        'ZiSushiReceipt',
-        'width=800,height=900'
-      );
-
-      const happyValue = this.convertStringToNumber(happy);
-      const disCountAppValue = this.convertStringToNumber(appDiscount);
-      // Build the happy hours row only if value is not zero
-      const printedReceiptRows = {
-        appDiscountRow: disCountAppValue !== 0 ?
-          `<tr>
-              <td>App Discount:</td>
-              <td>${disCountAppValue}</td>
-            </tr>`: ''
-        ,
-        happyRow:
-          happyValue !== 0
-            ? `<tr>
-              <td>Happy hours:</td>
-              <td>${happyValue}</td>
-            </tr>`
-            : '',
-        ziDiscountRow:
-          this.convertStringToNumber(ziDiscount) !== 0
-            ? `
-    <tr>
-      <td>Zi Points:</td>
-      <td>${this.convertStringToNumber(ziDiscount)}</td>
-    </tr>
-  `
-            : '',
-      };
-
-
-      printWindow?.document.write(`
+    printWindow?.document.write(`
         <html>
         <head>
           <title>Zi Sushi - Order Receipt</title>
@@ -222,25 +184,23 @@ export class COrdersDetailsComponent {
           <table>
             <tr>
               <td>Subtotal:</td>
-              <td>${subtotal.toFixed(2)} EGP</td>
-            </tr>
-            <tr>
-              <td>Service Charge:</td>
-              <td>${serviceCharge}</td>
+              <td>${pricing.sub_total_before_discount.toFixed(2)} EGP</td>
             </tr>
             <tr>
               <td>VAT:</td>
-              <td>${vat}</td>
+              <td>${pricing.taxes_money.toFixed(2)} EGP</td>
             </tr>
-              <tr>
+            <tr>
               <td>Delivery:</td>
-              <td>${delivery}</td>
+              <td>${pricing.delivry_value.toFixed(2)} EGP</td>
             </tr>
-             </tr>
-            ${Object.values(printedReceiptRows).filter(Boolean).join('')}
+            <tr>
+              <td>Total Discount:</td>
+              <td>${pricing.discount > 0 ? '-' : ''}${pricing.discount.toFixed(2)} EGP</td>
+            </tr>
             <tr>
               <td><strong>Total:</strong></td>
-              <td><strong>${totalPrice.toFixed(2)} EGP</strong></td>
+              <td><strong>${pricing.price_after_discount.toFixed(2)} EGP</strong></td>
             </tr>
           </table>
           <p class="total">Printed on: ${new Date().toLocaleString()}</p>
@@ -257,11 +217,10 @@ export class COrdersDetailsComponent {
         </html>
       `);
 
-      printWindow?.document.close();
-      printWindow?.focus();
-      printWindow?.print();
-      printWindow?.close();
-    }
+    printWindow?.document.close();
+    printWindow?.focus();
+    printWindow?.print();
+    printWindow?.close();
   }
 
   statusSteps = ['placed', 'confirmed', 'on the way', 'delivered', 'cancelled'];
