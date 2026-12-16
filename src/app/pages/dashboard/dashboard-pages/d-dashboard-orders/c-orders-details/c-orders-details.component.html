@@ -344,22 +344,32 @@
 
     <p><strong>Status:</strong> {{ order.order.status }}</p>
 
-    <table class="w-full border-collapse border">
-      <thead>
-        <tr>
-          <th class="border p-2">Item</th>
-          <th class="border p-2">Quantity</th>
-          <th class="border p-2">Price</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let item of userOrders">
-          <td class="border p-2">{{ getItemDescription(item) }}</td>
-          <td class="border p-2">{{ item.quantity }}</td>
-          <td class="border p-2">{{ item.price | currency : " EGP " }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse border">
+        <thead>
+          <tr>
+            <th class="border p-2">Item</th>
+            <th class="border p-2">Quantity</th>
+            <th class="border p-2">Subtotal</th>
+            <th class="border p-2">Discount Value</th>
+            <th class="border p-2">Tax Value</th>
+            <th class="border p-2">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of userOrders">
+            <td class="border p-2">{{ getItemDescription(item) }}</td>
+            <td class="border p-2">{{ item.quantity }}</td>
+            <td class="border p-2 whitespace-nowrap">{{ (item.pricing?.line_before_offer ?? item.price * item.quantity) | currency : " EGP "
+              }}</td>
+            <td class="border p-2 whitespace-nowrap">{{ (item.pricing?.discount ?? 0) | currency : " EGP " }}</td>
+            <td class="border p-2 whitespace-nowrap">{{ (item.pricing?.tax_money ?? 0) | currency : " EGP " }}</td>
+            <td class="border p-2 whitespace-nowrap">{{ (item.pricing?.price_after_discount ?? item.price * item.quantity) | currency : "
+              EGP " }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
     <div id="not-show-print" class="mt-4">
       <!-- Subtotal -->

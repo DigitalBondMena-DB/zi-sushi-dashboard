@@ -155,11 +155,13 @@ export class COrdersDetailsComponent {
         <head>
           <title>Zi Sushi - Order Receipt</title>
           <style>
-            body { font-family: Arial, sans-serif; margin: 20px; padding: 0; }
-            h2 { text-align: center; background-color: #f0f0f0; padding: 10px; margin-top: 0; }
-            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            * { box-sizing: border-box; }
+            body { font-family: Arial, sans-serif; margin: 20px; padding: 0; font-size: 13px; }
+            h2 { text-align: center; background-color: #f0f0f0; padding: 10px; margin-top: 16px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+            th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }
             th { background-color: #f4f4f4; }
+            .whitespace-nowrap { white-space: nowrap; }
             .total { text-align: right; font-weight: bold; margin-top: 10px; }
             @media print {
               body { margin: 10px; }

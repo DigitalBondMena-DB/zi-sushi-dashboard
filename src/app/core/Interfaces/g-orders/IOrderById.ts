@@ -47,6 +47,22 @@ export interface PricingDiscounts {
   };
 }
 
+export interface OrderDetailPricing {
+  catalog_unit_price: number;
+  unit_price: number;
+  unit_price_after_discount: number;
+  quantity: number;
+  line_before_offer: number;
+  offer_discount: number;
+  price_before_discount: number;
+  order_discount_share: number;
+  discount: number;
+  price_after_discount: number;
+  tax_value: number;
+  tax_money: number;
+  price_after_discount_with_tax: number;
+}
+
 export interface Orderdetail {
   id: number;
   order_id: number;
@@ -62,6 +78,7 @@ export interface Orderdetail {
   created_at: string;
   updated_at: string;
   line_total?: number;
+  pricing?: OrderDetailPricing;
   is_limited_time?: boolean;
 }
 
