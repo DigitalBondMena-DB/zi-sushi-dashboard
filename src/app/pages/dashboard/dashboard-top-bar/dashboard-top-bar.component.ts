@@ -122,6 +122,7 @@ export class DashboardTopBarComponent {
 
         const currentOrderCount = response.orders.length;
         this.ordersService.currentOrdersCount.set(response.orders.length);
+        this.ordersService.currentOrdersCountLoaded.set(true);
         this.updateTitle();
 
         if (currentOrderCount < this.lastSeenOrderCount) {

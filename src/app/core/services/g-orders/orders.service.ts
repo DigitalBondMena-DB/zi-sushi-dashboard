@@ -12,6 +12,7 @@ import { isPlatformBrowser } from "@angular/common";
 })
 export class OrdersService {
   currentOrdersCount = signal(0);
+  currentOrdersCountLoaded = signal(false);
 
   constructor(private http: HttpClient) {}
 

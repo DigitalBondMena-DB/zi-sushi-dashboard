@@ -364,7 +364,7 @@
               }}</td>
             <td class="border p-2 whitespace-nowrap">{{ (item.pricing?.discount ?? 0) | currency : " EGP " }}</td>
             <td class="border p-2 whitespace-nowrap">{{ (item.pricing?.tax_money ?? 0) | currency : " EGP " }}</td>
-            <td class="border p-2 whitespace-nowrap">{{ (item.pricing?.price_after_discount ?? item.price * item.quantity) | currency : "
+            <td class="border p-2 whitespace-nowrap">{{ (item.pricing?.price_after_discount_with_tax ?? item.price * item.quantity) | currency : "
               EGP " }}</td>
           </tr>
         </tbody>

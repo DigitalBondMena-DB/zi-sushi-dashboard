@@ -61,8 +61,8 @@ export class AOrdersComponent implements OnInit, OnDestroy {
   filterParams: any = {
     page: 1,
     limit: 50,
-    sortField: 'id',
-    sortOrder: '',
+    sortField: 'order_date',
+    sortOrder: 'asc',
     search: "",
     status: '',
     startDate: "",
@@ -104,10 +104,22 @@ export class AOrdersComponent implements OnInit, OnDestroy {
 
   selected!: { start: Dayjs; end: Dayjs };
 
+  private lastOrdersCount: number | null = null;
+
   constructor() {
     effect(() => {
-      this.ordersService.currentOrdersCount();
-      this.loadOrders();
+      const count = this.ordersService.currentOrdersCount();
+      if (!this.ordersService.currentOrdersCountLoaded()) {
+        return;
+      }
+      if (this.lastOrdersCount === null) {
+        this.lastOrdersCount = count;
+        return;
+      }
+      if (count !== this.lastOrdersCount) {
+        this.lastOrdersCount = count;
+        this.loadOrders();
+      }
     });
   }
 
@@ -159,7 +171,6 @@ export class AOrdersComponent implements OnInit, OnDestroy {
     this.applyFilter();
   }
   reloadOrders(): void {
-    this.filterParams.sortOrder = this.filterParams.sortOrder === 1 ? 'asc' : 'desc';
     this.filterParams.status = this.selectedStatus || "";
     this.loadOrders()
   }
@@ -307,10 +318,15 @@ export class AOrdersComponent implements OnInit, OnDestroy {
     ];
   }
   loadOrdersLazy(event: TableLazyLoadEvent) {
-    this.filterParams.sortField = event.sortField ?? 'order_date';
+    if (event.sortField) {
+      this.filterParams.sortField = event.sortField;
+      this.filterParams.sortOrder = event.sortOrder === 1 ? 'asc' : event.sortOrder === -1 ? 'desc' : '';
+    } else {
+      this.filterParams.sortField = '';
+      this.filterParams.sortOrder = '';
+    }
     this.filterParams.limit = event.rows ?? 50;
     this.filterParams.page = (event.first ?? 0) / this.filterParams.limit + 1;
-    this.filterParams.sortOrder = event.sortOrder === 1 ? 'asc' : event.sortOrder === -1 ? 'desc' : '';
     this.loadOrders();
   }
   onSearchInput(event: Event) {
