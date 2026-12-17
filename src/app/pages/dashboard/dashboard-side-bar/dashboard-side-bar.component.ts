@@ -230,12 +230,6 @@ export class DashboardSideBarComponent {
           label: 'Settings',
           items: [
             {
-              label: 'App Version',
-              icon: 'pi pi-fw pi-mobile',
-              routerLink: ['/dashboard/app-version'],
-            },
-
-            {
               label: 'Logout',
               icon: 'pi pi-fw pi-sign-out',
               command: () => this.logout(),
@@ -283,11 +277,6 @@ export class DashboardSideBarComponent {
         {
           label: 'Settings',
           items: [
-            {
-              label: 'App Version',
-              icon: 'pi pi-fw pi-mobile',
-              routerLink: ['/dashboard/app-version'],
-            },
             {
               label: 'Taxes & Services',
               icon: 'pi pi-fw pi-percentage',

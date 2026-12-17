@@ -1398,17 +1398,6 @@ export const routes: Routes = [
             },
           },
           {
-            path: 'app-version',
-            loadComponent: () =>
-              import(
-                './pages/dashboard/dashboard-pages/m-app-version/m-app-version.component'
-              ).then((c) => c.MAppVersionComponent),
-            data: {
-              title: 'Zi Sushi',
-              description: 'Dashboard Page',
-            },
-          },
-          {
             path: 'taxes-services',
             loadComponent: () =>
               import(
