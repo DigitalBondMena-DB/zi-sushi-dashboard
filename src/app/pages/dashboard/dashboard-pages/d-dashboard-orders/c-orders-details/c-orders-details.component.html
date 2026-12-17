@@ -132,7 +132,7 @@
         <tr>
           <td class="text-center">{{ combo.combo_name }}</td>
           <td class="text-center">
-            {{ combo.combo_value | currency : " EGP " }}
+            {{ combo.combo.prices | currency : " EGP " }}
           </td>
         </tr>
       </ng-template>
@@ -177,7 +177,7 @@
           <td class="text-center">{{ getItemDescription(item) }}</td>
           <td class="text-center">{{ item.quantity }}</td>
           <td class="text-center">
-            {{ item.price * item.quantity | currency : " EGP " }}
+            {{ item.pricing.catalog_unit_price * item.quantity | currency : " EGP " }}
           </td>
         </tr>
       </ng-template>
@@ -294,12 +294,7 @@
           </td>
         </tr>
         }
-        <tr>
-          <td colspan="3" class="text-right font-bold">Price Before Discount:</td>
-          <td class="text-center font-bold">
-            {{ order.pricing.price_before_discount | currency : " EGP " }}
-          </td>
-        </tr>
+
         <tr>
           <td colspan="3" class="text-right font-bold text-red-500">Total Discount:</td>
           <td class="text-center font-bold text-red-500">
@@ -360,11 +355,13 @@
           <tr *ngFor="let item of userOrders">
             <td class="border p-2">{{ getItemDescription(item) }}</td>
             <td class="border p-2">{{ item.quantity }}</td>
-            <td class="border p-2 whitespace-nowrap">{{ (item.pricing?.line_before_offer ?? item.price * item.quantity) | currency : " EGP "
+            <td class="border p-2 whitespace-nowrap">{{ (item.pricing?.line_before_offer ?? item.price * item.quantity)
+              | currency : " EGP "
               }}</td>
             <td class="border p-2 whitespace-nowrap">{{ (item.pricing?.discount ?? 0) | currency : " EGP " }}</td>
             <td class="border p-2 whitespace-nowrap">{{ (item.pricing?.tax_money ?? 0) | currency : " EGP " }}</td>
-            <td class="border p-2 whitespace-nowrap">{{ (item.pricing?.price_after_discount_with_tax ?? item.price * item.quantity) | currency : "
+            <td class="border p-2 whitespace-nowrap">{{ (item.pricing?.price_after_discount_with_tax ?? item.price *
+              item.quantity) | currency : "
               EGP " }}</td>
           </tr>
         </tbody>
