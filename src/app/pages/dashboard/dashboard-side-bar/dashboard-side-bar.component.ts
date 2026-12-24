@@ -63,6 +63,11 @@ export class DashboardSideBarComponent {
           label: 'Offers',
           items: [
             {
+              label: 'Combos',
+              icon: 'pi pi-fw pi-sliders-h',
+              routerLink: ['/dashboard/offers/combos'],
+            },
+            {
               label: 'Custom Offers',
               icon: 'pi pi-fw pi-percentage',
               routerLink: ['/dashboard/offers/custom-offers'],

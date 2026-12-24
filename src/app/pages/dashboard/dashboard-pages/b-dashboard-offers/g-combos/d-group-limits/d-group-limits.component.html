@@ -1,0 +1,287 @@
+@if (!isInitialLoading) {
+<div class="card">
+  <app-combo-limits-header [comboId]="comboId" [combo]="combo" activeTab="group"
+    (navigateRequest)="handleNavigateRequest($event)">
+  </app-combo-limits-header>
+
+  <!-- Error Banner with Retry -->
+  @if (loadError) {
+  <div class="mb-4 p-4 rounded-xl bg-red-50 border border-red-200 flex flex-wrap justify-between items-center gap-3">
+    <div class="flex items-center gap-2 text-red-700">
+      <i class="pi pi-exclamation-circle text-lg"></i>
+      <span class="font-medium">{{ loadError }}</span>
+    </div>
+    <button pButton type="button" label="Retry" icon="pi pi-refresh"
+      class="p-button-sm p-button-danger p-button-outlined" (click)="retryLoad()">
+    </button>
+  </div>
+  }
+
+  <!-- Toolbar: Filters/Actions on Left, Search on Right -->
+  <div class="mb-3 flex flex-wrap justify-between items-center gap-3">
+    <div class="flex flex-wrap items-center gap-3">
+      <p-dropdown [options]="filterOptions" [(ngModel)]="selectedFilter" optionLabel="label" optionValue="value"
+        (onChange)="onFilterChange()">
+      </p-dropdown>
+
+      <button pButton type="button" label="Add New Group" icon="pi pi-plus" class="add-group-btn px-4"
+        [disabled]="isSaving" (click)="openAddGroupPopup()">
+      </button>
+
+      @if (combo?.type) {
+      <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-50 border border-gray-200">
+        <p-checkbox [(ngModel)]="applyToType" [binary]="true" inputId="groupApplyToType">
+        </p-checkbox>
+        <label for="groupApplyToType" class="text-sm text-gray-700 cursor-pointer select-none mb-0">
+          {{ applyToTypeLabel }}
+        </label>
+      </div>
+      }
+
+      @if (pendingChangesCount > 0) {
+      <span class="unsaved-pill">
+        <i class="pi pi-pencil text-xs"></i>
+        {{ pendingChangesCount }} unsaved
+      </span>
+      <button pButton type="button" label="Discard" icon="pi pi-undo" class="p-button-text p-button-sm text-gray-600"
+        [disabled]="isSaving" (click)="discardChanges()">
+      </button>
+      }
+
+      <button pButton type="button" label="Save" [icon]="isSaving ? 'pi pi-spin pi-spinner' : 'pi pi-save'"
+        class="btn-main px-4"
+        [disabled]="isSaving || hasInvalidPendingRows || (pendingChangesCount === 0 && !applyToType)"
+        (click)="saveChanges()">
+      </button>
+    </div>
+
+    <span class="p-input-icon-right">
+      <i class="pi pi-search"></i>
+      <input class="mb-0" type="text" pInputText [value]="searchTerm" placeholder="Search"
+        (input)="onSearchInput($event)" />
+    </span>
+  </div>
+  <!-- Group Limits Table -->
+  <p-table [value]="rows" [lazy]="true" [loading]="isTableLoading" [paginator]="totalRecords > 0" [first]="tableFirst"
+    [rows]="rowsPerPage" [totalRecords]="totalRecords" [rowsPerPageOptions]="[10, 25, 50]"
+    [showCurrentPageReport]="true" currentPageReportTemplate="Showing {first} to {last} of {totalRecords} groups"
+    [sortField]="sortBy" [sortOrder]="sortDir === 'asc' ? 1 : -1" (onLazyLoad)="onLazyLoad($event)"
+    [rowTrackBy]="trackByGroupName" responsiveLayout="scroll">
+    <ng-template pTemplate="header">
+      <tr>
+        <th class="text-center" pSortableColumn="limit_group">
+          Group Name <p-sortIcon field="limit_group"></p-sortIcon>
+        </th>
+        <th class="text-center">Categories</th>
+        <th class="text-center" pSortableColumn="status">
+          Status <p-sortIcon field="status"></p-sortIcon>
+        </th>
+        <th class="text-center" pSortableColumn="limit_count">
+          Limit <p-sortIcon field="limit_count"></p-sortIcon>
+        </th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-row>
+      <tr [class.modified-row]="isRowModified(row.limit_group)">
+        <td class="text-center">
+          <div class="flex items-center justify-center gap-2">
+            <span class="group-name-pill">
+              <i class="pi pi-sitemap text-xs"></i>
+              {{ row.limit_group }}
+            </span>
+          </div>
+        </td>
+
+        <td class="categories-cell text-center">
+          <div class="flex flex-wrap items-center justify-center gap-1.5">
+            @for (cat of row.categories; track cat.category_id) {
+            <span class="category-chip">
+              {{ cat.en_name }}
+              @if (cat.ar_name) {
+              <span class="text-gray-500" dir="rtl">({{ cat.ar_name }})</span>
+              }
+            </span>
+            }
+            <button pButton type="button" icon="pi pi-pencil" pTooltip="Edit Group Categories" tooltipPosition="top"
+              class="p-button-text p-button-sm edit-cats-btn" [disabled]="isSaving"
+              (click)="openEditCategoriesDialog(row)">
+            </button>
+          </div>
+        </td>
+
+        <td class="text-center">
+          <div class="flex items-center justify-center gap-2.5">
+            <p-inputSwitch [ngModel]="row.status" [disabled]="isSaving" (ngModelChange)="onToggleStatus(row, $event)">
+            </p-inputSwitch>
+
+            <p-tag [value]="row.status ? 'Active' : 'Inactive'" [severity]="row.status ? 'success' : 'secondary'">
+            </p-tag>
+          </div>
+        </td>
+
+        <td class="text-center">
+          <div class="flex flex-col items-center">
+            <input type="number" min="1" step="1" pInputText class="limit-number-input"
+              [class.input-invalid]="row.validation_error" [disabled]="!row.status || isSaving" placeholder=">= 1"
+              [ngModel]="row.limit_input" (ngModelChange)="onLimitInputChange(row, $event)" />
+            @if (row.validation_error) {
+            <small class="text-red-600 text-xs mt-1">{{ row.validation_error }}</small>
+            }
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="4">
+          <div class="h-48 flex justify-center items-center flex-col gap-3">
+            <app-no-data-found-banner></app-no-data-found-banner>
+            <button pButton type="button" label="Add New Group" icon="pi pi-plus" class="btn-main px-4"
+              (click)="openAddGroupPopup()">
+            </button>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+} @else {
+<app-loading-data-banner></app-loading-data-banner>
+}
+
+<!-- Add New Group Popup -->
+<p-dialog [(visible)]="isAddPopupVisible" [modal]="true" [draggable]="false" [resizable]="false"
+  [closable]="!isSubmittingPopup" [style]="{ width: '540px', maxWidth: '95vw' }" header="Add New Group Limit">
+  <div class="flex flex-col gap-4 pt-2 popup-form">
+    @if (popupError) {
+    <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+      <i class="pi pi-exclamation-triangle"></i>
+      <span>{{ popupError }}</span>
+    </div>
+    }
+
+    <!-- Info Notice -->
+    <div class="p-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-xs flex items-start gap-2">
+      <i class="pi pi-info-circle mt-0.5"></i>
+      <span>
+        Group name is generated automatically (e.g., <strong>Group 1</strong>, <strong>Group 2</strong>).
+        The limit is <strong>shared across all selected categories combined</strong> and must be at least
+        <strong>1</strong>.
+      </span>
+    </div>
+
+    <!-- Available Categories MultiSelect (1:many enforced) -->
+    <div>
+      <label class="font-medium text-gray-700 mb-1.5 block">
+        Select Categories <span class="text-red-500">*</span>
+      </label>
+
+      @if (availableCategories.length === 0) {
+      <div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm flex items-center gap-2">
+        <i class="pi pi-info-circle"></i>
+        <span>All categories are already assigned to existing groups (each category can only belong to one
+          group).</span>
+      </div>
+      } @else {
+      <p-multiSelect [options]="availableCategories" [(ngModel)]="popupCategoryIds" optionLabel="en_name"
+        optionValue="category_id" [filter]="true" filterBy="searchLabel" [disabled]="isSubmittingPopup"
+        placeholder="Choose unassigned categories..." selectedItemsLabel="{0} categories selected"
+        [maxSelectedLabels]="3" display="chip" appendTo="body" styleClass="w-full modal-select">
+        <ng-template let-cat pTemplate="item">
+          <div class="flex flex-col">
+            <span class="font-medium text-gray-800">{{ cat.en_name }}</span>
+            @if (cat.ar_name) {
+            <span class="text-xs text-gray-500" dir="rtl">{{ cat.ar_name }}</span>
+            }
+          </div>
+        </ng-template>
+      </p-multiSelect>
+      <small class="text-xs text-gray-500 mt-1 block">
+        Showing {{ availableCategories.length }} available category(ies) not yet assigned to any group.
+      </small>
+      }
+    </div>
+
+    <!-- Shared Group Limit Number (>= 1) -->
+    <div>
+      <label class="font-medium text-gray-700 mb-1.5 block">
+        Shared Group Limit <span class="text-red-500">*</span>
+      </label>
+      <input type="number" min="1" step="1" pInputText class="w-full mb-0"
+        [disabled]="isSubmittingPopup || availableCategories.length === 0" [(ngModel)]="popupLimitInput"
+        placeholder="Minimum 1 (cannot be 0)" />
+      <small class="text-xs text-gray-500 mt-1 block">
+        Must be a whole number of at least 1. Zero (0) is not allowed for group limits.
+      </small>
+    </div>
+
+    @if (combo?.type) {
+    <div class="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-gray-50 border border-gray-200">
+      <p-checkbox [(ngModel)]="popupApplyToType" [binary]="true" inputId="popupGroupApplyToType">
+      </p-checkbox>
+      <label for="popupGroupApplyToType" class="text-sm text-gray-700 cursor-pointer select-none mb-0">
+        {{ applyToTypeLabel }}
+      </label>
+    </div>
+    }
+
+    <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+      <button pButton type="button" label="Cancel" icon="pi pi-times" class="p-button-text text-gray-600"
+        [disabled]="isSubmittingPopup" (click)="closeAddGroupPopup()">
+      </button>
+      <button pButton type="button" label="Create Group"
+        [icon]="isSubmittingPopup ? 'pi pi-spin pi-spinner' : 'pi pi-check'" class="btn-main px-4"
+        [disabled]="isSubmittingPopup || availableCategories.length === 0 || popupCategoryIds.length === 0"
+        (click)="submitAddGroup()">
+      </button>
+    </div>
+  </div>
+</p-dialog>
+
+<!-- Edit Group Categories Dialog -->
+<p-dialog [(visible)]="isEditCategoriesDialogVisible" [modal]="true" [draggable]="false" [resizable]="false"
+  [style]="{ width: '480px', maxWidth: '95vw' }" [header]="'Edit Categories — ' + editingCategoriesGroupName">
+  <div class="flex flex-col gap-4 pt-2">
+    @if (editingCategoriesError) {
+    <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+      {{ editingCategoriesError }}
+    </div>
+    }
+
+    <div>
+      <label class="font-medium text-gray-700 mb-1.5 block">
+        Assigned Categories <span class="text-red-500">*</span>
+      </label>
+      <p-multiSelect [options]="editingCategoriesOptions" [(ngModel)]="editingCategoriesSelectedIds"
+        optionLabel="en_name" optionValue="category_id" [filter]="true" filterBy="searchLabel"
+        placeholder="Select categories..." display="chip" appendTo="body" styleClass="w-full">
+        <ng-template let-cat pTemplate="item">
+          <div class="flex flex-col">
+            <span class="font-medium text-gray-800">{{ cat.en_name }}</span>
+            @if (cat.ar_name) {
+            <span class="text-xs text-gray-500" dir="rtl">{{ cat.ar_name }}</span>
+            }
+          </div>
+        </ng-template>
+      </p-multiSelect>
+      <small class="text-xs text-gray-500 mt-1 block">
+        Only unassigned categories and this group's current categories are shown. Click Save on the page to persist
+        changes.
+      </small>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+      <button pButton type="button" label="Cancel" class="p-button-text text-gray-600"
+        (click)="isEditCategoriesDialogVisible = false">
+      </button>
+      <button pButton type="button" label="Apply" icon="pi pi-check" class="btn-main px-4"
+        (click)="applyEditedCategories()">
+      </button>
+    </div>
+  </div>
+</p-dialog>
+
+<p-confirmDialog [style]="{ width: '430px' }"></p-confirmDialog>
+<p-toast></p-toast>

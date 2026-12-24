@@ -90,6 +90,64 @@ export const routes: Routes = [
             },
             children: [
               {
+                path: 'combos',
+                canActivate: [adminGuard],
+                loadComponent: () =>
+                  import(
+                    './pages/dashboard/dashboard-pages/b-dashboard-offers/g-combos/g-combos.component'
+                  ).then((c) => c.GCombosComponent),
+                data: {
+                  title: 'Zi Sushi - Combos',
+                  description: 'Combos Management & Dynamic Limits',
+                },
+                children: [
+                  {
+                    path: '',
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/g-combos/a-combos-all/a-combos-all.component'
+                      ).then((c) => c.ACombosAllComponent),
+                    data: {
+                      title: 'Zi Sushi - Combos',
+                      description: 'Combos Management',
+                    },
+                  },
+                  {
+                    path: ':id/category-limits',
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/g-combos/b-category-limits/b-category-limits.component'
+                      ).then((c) => c.BCategoryLimitsComponent),
+                    data: {
+                      title: 'Zi Sushi - Category Limits',
+                      description: 'Combo Category Limits',
+                    },
+                  },
+                  {
+                    path: ':id/item-limits',
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/g-combos/c-item-limits/c-item-limits.component'
+                      ).then((c) => c.CItemLimitsComponent),
+                    data: {
+                      title: 'Zi Sushi - Item Limits',
+                      description: 'Combo Item Limits',
+                    },
+                  },
+                  {
+                    path: ':id/group-limits',
+                    loadComponent: () =>
+                      import(
+                        './pages/dashboard/dashboard-pages/b-dashboard-offers/g-combos/d-group-limits/d-group-limits.component'
+                      ).then((c) => c.DGroupLimitsComponent),
+                    data: {
+                      title: 'Zi Sushi - Group Limits',
+                      description: 'Combo Group Limits',
+                    },
+                  },
+                ],
+              },
+              {
                 path: 'custom-offers',
                 canActivate: [adminGuard],
                 loadComponent: () =>

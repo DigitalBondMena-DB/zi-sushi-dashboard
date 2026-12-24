@@ -1,0 +1,345 @@
+@if (!isInitialLoading) {
+  <div class="card">
+    <div class="flex justify-between items-center mb-3">
+      <h2 class="text-2xl font-semibold m-0">Combos</h2>
+
+      <p-button
+        label="Add New Combo"
+        icon="pi pi-plus"
+        class="btn-main text-white"
+        (onClick)="openCreateDialog()">
+      </p-button>
+    </div>
+
+    <!-- Error Banner with Retry -->
+    @if (loadError) {
+      <div class="mb-3 p-3 rounded-lg bg-red-50 border border-red-200 flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center gap-2 text-red-700">
+          <i class="pi pi-exclamation-circle text-lg"></i>
+          <span class="font-medium">{{ loadError }}</span>
+        </div>
+        <button
+          pButton
+          type="button"
+          label="Retry"
+          icon="pi pi-refresh"
+          class="p-button-sm p-button-danger p-button-outlined"
+          (click)="fetchCombos(false)">
+        </button>
+      </div>
+    }
+
+    <!-- Search & Filters -->
+    <div class="mb-3 flex flex-wrap justify-between items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <p-dropdown
+          [options]="typeOptions"
+          [(ngModel)]="selectedType"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Type"
+          [showClear]="true"
+          (onChange)="onFilterChange(dt)">
+        </p-dropdown>
+
+        <p-dropdown
+          [options]="statusOptions"
+          [(ngModel)]="selectedStatus"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Status"
+          [showClear]="true"
+          (onChange)="onFilterChange(dt)">
+        </p-dropdown>
+
+        @if (hasActiveFilters()) {
+          <button
+            pButton
+            type="button"
+            icon="pi pi-filter-slash"
+            label="Clear"
+            class="p-button-text p-button-sm text-gray-600"
+            (click)="clearFilters(searchInput, dt)">
+          </button>
+        }
+      </div>
+
+      <span class="p-input-icon-right">
+        <i class="pi pi-search"></i>
+        <input
+          #searchInput
+          class="mb-0"
+          type="text"
+          pInputText
+          placeholder="Search"
+          (input)="onSearchInput($event)" />
+      </span>
+    </div>
+
+    <!-- Combos Table -->
+    <p-table
+      #dt
+      [value]="filteredCombos"
+      [loading]="isTableLoading"
+      [paginator]="filteredCombos.length > 0"
+      [rows]="10"
+      [rowsPerPageOptions]="[10, 25, 50]"
+      [showCurrentPageReport]="true"
+      [rowTrackBy]="trackByComboId"
+      responsiveLayout="scroll">
+      <ng-template pTemplate="header">
+        <tr>
+          <th class="text-center" pSortableColumn="id">
+            ID <p-sortIcon field="id"></p-sortIcon>
+          </th>
+          <th class="text-center" pSortableColumn="en_name">
+            Name (EN) <p-sortIcon field="en_name"></p-sortIcon>
+          </th>
+          <th class="text-center" pSortableColumn="ar_name">
+            Name (AR) <p-sortIcon field="ar_name"></p-sortIcon>
+          </th>
+          <th class="text-center" pSortableColumn="pieces">
+            Pieces <p-sortIcon field="pieces"></p-sortIcon>
+          </th>
+          <th class="text-center" pSortableColumn="prices">
+            Price <p-sortIcon field="prices"></p-sortIcon>
+          </th>
+          <th class="text-center" pSortableColumn="type">
+            Type <p-sortIcon field="type"></p-sortIcon>
+          </th>
+          <th class="text-center">Order</th>
+          <th class="text-center" pSortableColumn="status">
+            Status <p-sortIcon field="status"></p-sortIcon>
+          </th>
+          <th class="text-center">Limits</th>
+          <th class="text-center">Actions</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-combo>
+        <tr>
+          <td class="text-center">{{ combo.id }}</td>
+          <td class="text-center">{{ combo.en_name }}</td>
+          <td class="text-center" dir="rtl">{{ combo.ar_name }}</td>
+          <td class="text-center">{{ combo.pieces }}</td>
+          <td class="text-center">{{ combo.prices | currency: ' EGP ' }}</td>
+          <td class="text-center">{{ getComboTypeLabel(combo.type) }}</td>
+          <td class="text-center">
+            <app-order-input [item]="combo" place="combos"></app-order-input>
+          </td>
+          <td class="text-center">
+            <p-inputSwitch
+              [ngModel]="combo.status === 1"
+              [readonly]="true"
+              [disabled]="isComboToggling(combo.id)"
+              (click)="toggleComboStatus(combo)"
+              (keydown.space)="$event.preventDefault(); toggleComboStatus(combo)"
+              (keydown.enter)="$event.preventDefault(); toggleComboStatus(combo)">
+            </p-inputSwitch>
+          </td>
+          <td class="text-center">
+            <p-dropdown
+              #limitDd
+              [options]="limitsOptions"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="null"
+              placeholder="Limits"
+              appendTo="body"
+              styleClass="limits-select"
+              (onChange)="onSelectLimitOption(combo, $event.value, limitDd)">
+            </p-dropdown>
+          </td>
+          <td class="text-center">
+            <button
+              pButton
+              type="button"
+              pTooltip="Edit"
+              tooltipPosition="top"
+              class="p-button p-component text-black p-button-text"
+              (click)="openEditDialog(combo)">
+              <span class="p-button-icon pi pi-pencil"></span>
+            </button>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="10">
+            <div class="h-48 flex justify-center items-center flex-col gap-3">
+              <app-no-data-found-banner></app-no-data-found-banner>
+              @if (hasActiveFilters()) {
+                <button
+                  pButton
+                  type="button"
+                  label="Reset Filters"
+                  icon="pi pi-filter-slash"
+                  class="p-button-outlined p-button-sm"
+                  (click)="clearFilters(searchInput, dt)">
+                </button>
+              }
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+} @else {
+  <app-loading-data-banner></app-loading-data-banner>
+}
+
+<!-- Add / Edit Combo Dialog -->
+<p-dialog
+  [(visible)]="isDialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isSaving"
+  [style]="{ width: '560px', maxWidth: '95vw' }"
+  [header]="isEditing ? 'Edit Combo' : 'Add New Combo'">
+  <form [formGroup]="comboForm" (ngSubmit)="saveCombo()" class="combo-dialog-form flex flex-col gap-4 pt-2">
+    @if (formError) {
+      <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+        <i class="pi pi-exclamation-triangle"></i>
+        <span>{{ formError }}</span>
+      </div>
+    }
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="form-field">
+        <label class="font-medium text-gray-700 mb-1.5 block">
+          English Name <span class="text-red-500">*</span>
+        </label>
+        <input
+          type="text"
+          pInputText
+          formControlName="en_name"
+          placeholder="e.g. Half Mirror 15+8 Pieces"
+          class="w-full mb-0" />
+        @if (comboForm.get('en_name')?.invalid && comboForm.get('en_name')?.touched) {
+          <small class="field-error">English name is required.</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label class="font-medium text-gray-700 mb-1.5 block">
+          Arabic Name <span class="text-red-500">*</span>
+        </label>
+        <input
+          type="text"
+          pInputText
+          dir="rtl"
+          formControlName="ar_name"
+          placeholder="مثال: هاف ميرور 23 قطعة"
+          class="w-full mb-0" />
+        @if (comboForm.get('ar_name')?.invalid && comboForm.get('ar_name')?.touched) {
+          <small class="field-error">Arabic name is required.</small>
+        }
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="form-field">
+        <label class="font-medium text-gray-700 mb-1.5 block">
+          Number of Pieces <span class="text-red-500">*</span>
+        </label>
+        <input
+          type="number"
+          min="1"
+          step="1"
+          pInputText
+          formControlName="pieces"
+          placeholder="e.g. 24"
+          class="w-full mb-0" />
+        @if (comboForm.get('pieces')?.invalid && comboForm.get('pieces')?.touched) {
+          <small class="field-error">Pieces must be a whole number of at least 1.</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label class="font-medium text-gray-700 mb-1.5 block">
+          Price (EGP) <span class="text-red-500">*</span>
+        </label>
+        <input
+          type="number"
+          min="0"
+          step="any"
+          pInputText
+          formControlName="prices"
+          placeholder="e.g. 499"
+          class="w-full mb-0" />
+        @if (comboForm.get('prices')?.invalid && comboForm.get('prices')?.touched) {
+          <small class="field-error">Price is required and must be 0 or greater.</small>
+        }
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="form-field">
+        <label class="font-medium text-gray-700 mb-1.5 block">
+          Combo Type <span class="text-red-500">*</span>
+        </label>
+        <p-dropdown
+          [options]="typeOptions"
+          formControlName="type"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          styleClass="w-full modal-select">
+        </p-dropdown>
+      </div>
+
+      <div class="form-field">
+        <label class="font-medium text-gray-700 mb-1.5 block">Sort Order</label>
+        <input
+          type="number"
+          min="0"
+          step="1"
+          pInputText
+          formControlName="sort_order"
+          placeholder="0"
+          class="w-full mb-0" />
+        @if (comboForm.get('sort_order')?.invalid && comboForm.get('sort_order')?.touched) {
+          <small class="field-error">Sort order must be a non-negative whole number.</small>
+        }
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between p-3 rounded-lg bg-gray-50 border border-gray-200">
+      <div>
+        <span class="font-medium text-gray-800 block">Combo Status</span>
+        <span class="text-xs text-gray-500">Enable or disable this combo across active offers</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <p-inputSwitch formControlName="status" [trueValue]="1" [falseValue]="0"></p-inputSwitch>
+        <p-tag
+          [value]="comboForm.get('status')?.value === 1 ? 'Active' : 'Inactive'"
+          [severity]="comboForm.get('status')?.value === 1 ? 'success' : 'secondary'">
+        </p-tag>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+      <button
+        pButton
+        type="button"
+        label="Cancel"
+        icon="pi pi-times"
+        class="p-button-text text-gray-600"
+        [disabled]="isSaving"
+        (click)="closeDialog()">
+      </button>
+      <button
+        pButton
+        type="submit"
+        [label]="isEditing ? 'Update Combo' : 'Create Combo'"
+        [icon]="isSaving ? 'pi pi-spin pi-spinner' : 'pi pi-check'"
+        class="btn-main px-4"
+        [disabled]="isSaving">
+      </button>
+    </div>
+  </form>
+</p-dialog>
+
+<p-toast></p-toast>

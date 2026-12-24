@@ -53,7 +53,6 @@
             [autoZIndex]="true"></p-dropdown>
         </th>
         <th class="text-center">Actions</th>
-        <th class="text-center">Limits</th>
         <th class="text-center">View</th>
       </tr>
     </ng-template>
@@ -86,16 +85,6 @@
           </a>
         </td>
         <td class="text-center">
-          <a
-            [routerLink]="['/dashboard/offers/half-mirror/limits-details/', comboBox.id]"
-            target="_blank"
-            pButton
-            rel="noopener noreferrer"
-            class="p-button p-component text-black p-button-text">
-            <span class="p-button-icon pi pi-pen-to-square"></span>
-          </a>
-        </td>
-        <td class="text-center">
           <button
             [routerLink]="['/dashboard/offers/half-mirror/half-mirror-details', comboBox.id]"
             pButton
@@ -107,7 +96,7 @@
 
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="10">
+        <td colspan="9">
           <div>
             <div class="h-48 flex justify-center items-center flex-col">
               <app-no-data-found-banner></app-no-data-found-banner>

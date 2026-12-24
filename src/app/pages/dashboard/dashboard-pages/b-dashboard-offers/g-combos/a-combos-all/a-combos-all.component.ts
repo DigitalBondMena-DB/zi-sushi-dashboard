@@ -1,0 +1,410 @@
+import { CommonModule, CurrencyPipe } from '@angular/common';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  FormBuilder,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { Router } from '@angular/router';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { Dropdown, DropdownModule } from 'primeng/dropdown';
+import { InputSwitchModule } from 'primeng/inputswitch';
+import { InputTextModule } from 'primeng/inputtext';
+import { Table, TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { ToastModule } from 'primeng/toast';
+import { TooltipModule } from 'primeng/tooltip';
+import { debounceTime, distinctUntilChanged, finalize, Subject, timer } from 'rxjs';
+import { ComboData } from '../../../../../../core/Interfaces/b-combo/IGetAllComboOffers';
+import {
+  ComboType,
+  IComboUpsertPayload,
+} from '../../../../../../core/Interfaces/b-combo/IDynamicComboLimits';
+import { ISelectOptions } from '../../../../../../core/Interfaces/core/ISelectOptions';
+import { ComboService } from '../../../../../../core/services/b-combo/combo.service';
+import { LoadingDataBannerComponent } from '../../../../../../shared/components/loading-data-banner/loading-data-banner.component';
+import { NoDataFoundBannerComponent } from '../../../../../../shared/components/no-data-found-banner/no-data-found-banner.component';
+import { OrderInputComponent } from '../../../../../../shared/components/order-input/order-input.component';
+import {
+  extractApiErrorMessage,
+  formatComboTypeLabel,
+  normalizeComboType,
+} from '../shared/combo-limits-utils';
+
+export type LimitRouteSegment = 'category-limits' | 'item-limits' | 'group-limits';
+
+@Component({
+  selector: 'app-a-combos-all',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    CurrencyPipe,
+    ButtonModule,
+    DialogModule,
+    DropdownModule,
+    InputSwitchModule,
+    InputTextModule,
+    TableModule,
+    TagModule,
+    ToastModule,
+    TooltipModule,
+    LoadingDataBannerComponent,
+    NoDataFoundBannerComponent,
+    OrderInputComponent,
+  ],
+  templateUrl: './a-combos-all.component.html',
+  styleUrl: './a-combos-all.component.scss',
+  providers: [MessageService],
+})
+export class ACombosAllComponent implements OnInit {
+  private readonly comboService = inject(ComboService);
+  private readonly fb = inject(FormBuilder);
+  private readonly router = inject(Router);
+  private readonly messageService = inject(MessageService);
+  private readonly ngxSpinnerService = inject(NgxSpinnerService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  combos: ComboData[] = [];
+  filteredCombos: ComboData[] = [];
+
+  isInitialLoading = true;
+  isTableLoading = false;
+  loadError: string | null = null;
+
+  // Filters
+  searchTerm = '';
+  selectedStatus: string | null = null;
+  selectedType: string | null = null;
+  private readonly searchInput$ = new Subject<string>();
+
+  statusOptions: ISelectOptions[] = [
+    { label: 'Active', value: '1' },
+    { label: 'Inactive', value: '0' },
+  ];
+
+  typeOptions: ISelectOptions[] = [
+    { label: 'Free Choice', value: 'free_choice' },
+    { label: 'Half Mirror', value: 'half_mirror' },
+  ];
+
+  limitsOptions: { label: string; value: LimitRouteSegment }[] = [
+    { label: 'Category Limit', value: 'category-limits' },
+    { label: 'Item Limit', value: 'item-limits' },
+    { label: 'Group Limit', value: 'group-limits' },
+  ];
+
+  // Per-row toggle lock to prevent duplicate concurrent toggle requests
+  private readonly togglingIds = new Set<number>();
+
+  // Add / Edit Dialog state
+  isDialogVisible = false;
+  isEditing = false;
+  editingComboId: number | null = null;
+  isSaving = false;
+  formError: string | null = null;
+  comboForm!: FormGroup;
+
+  ngOnInit(): void {
+    this.initForm();
+
+    this.searchInput$
+      .pipe(debounceTime(250), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((term) => {
+        this.searchTerm = term;
+        this.applyFilters();
+      });
+
+    this.fetchCombos(true);
+  }
+
+  private initForm(): void {
+    this.comboForm = this.fb.group({
+      en_name: ['', [Validators.required, Validators.maxLength(255)]],
+      ar_name: ['', [Validators.required, Validators.maxLength(255)]],
+      pieces: [null, [Validators.required, Validators.min(1), Validators.pattern(/^[1-9]\d*$/)]],
+      prices: [null, [Validators.required, Validators.min(0)]],
+      type: ['free_choice' as ComboType, [Validators.required]],
+      sort_order: [0, [Validators.min(0), Validators.pattern(/^\d+$/)]],
+      status: [1, [Validators.required]],
+    });
+  }
+
+  fetchCombos(initial = false): void {
+    if (initial) {
+      this.isInitialLoading = true;
+    } else {
+      this.isTableLoading = true;
+    }
+    this.loadError = null;
+
+    this.comboService
+      .getAllComboOffers(1, 1000)
+      .pipe(
+        finalize(() => {
+          this.isInitialLoading = false;
+          this.isTableLoading = false;
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: (response) => {
+          this.combos = response?.combos?.data ?? [];
+          this.applyFilters();
+        },
+        error: (err) => {
+          this.loadError = extractApiErrorMessage(err, 'Failed to load combos. Please try again.');
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: this.loadError,
+          });
+        },
+      });
+  }
+
+  onSearchInput(event: Event): void {
+    const value = (event.target as HTMLInputElement).value ?? '';
+    this.searchInput$.next(value);
+  }
+
+  onFilterChange(table?: Table): void {
+    this.applyFilters(table);
+  }
+
+  clearFilters(searchInput?: HTMLInputElement, table?: Table): void {
+    this.searchTerm = '';
+    this.selectedStatus = null;
+    this.selectedType = null;
+    if (searchInput) {
+      searchInput.value = '';
+    }
+    this.applyFilters(table);
+  }
+
+  hasActiveFilters(): boolean {
+    return Boolean(
+      this.searchTerm.trim() || this.selectedStatus !== null || this.selectedType !== null
+    );
+  }
+
+  applyFilters(table?: Table): void {
+    const query = this.searchTerm.trim().toLowerCase();
+
+    this.filteredCombos = this.combos.filter((combo) => {
+      if (this.selectedStatus !== null && String(combo.status) !== this.selectedStatus) {
+        return false;
+      }
+
+      if (this.selectedType !== null && normalizeComboType(combo.type) !== this.selectedType) {
+        return false;
+      }
+
+      if (!query) {
+        return true;
+      }
+
+      return (
+        String(combo.id).includes(query) ||
+        (combo.en_name ?? '').toLowerCase().includes(query) ||
+        (combo.ar_name ?? '').toLowerCase().includes(query) ||
+        String(combo.pieces).includes(query) ||
+        String(combo.prices).includes(query)
+      );
+    });
+
+    if (table) {
+      table.first = 0;
+    }
+  }
+
+  getComboTypeLabel(type?: string | null): string {
+    return formatComboTypeLabel(type);
+  }
+
+  onSelectLimitOption(
+    combo: ComboData,
+    segment: LimitRouteSegment | null,
+    dropdown?: Dropdown
+  ): void {
+    if (!segment) {
+      return;
+    }
+
+    if (dropdown) {
+      dropdown.writeValue(null);
+    }
+
+    this.router.navigate(['/dashboard/offers/combos', combo.id, segment]);
+  }
+
+  openCreateDialog(): void {
+    this.isEditing = false;
+    this.editingComboId = null;
+    this.formError = null;
+    const defaultType: ComboType =
+      this.selectedType === 'half_mirror' ? 'half_mirror' : 'free_choice';
+
+    this.comboForm.reset({
+      en_name: '',
+      ar_name: '',
+      pieces: null,
+      prices: null,
+      type: defaultType,
+      sort_order: 0,
+      status: 1,
+    });
+    this.isDialogVisible = true;
+  }
+
+  openEditDialog(combo: ComboData): void {
+    this.isEditing = true;
+    this.editingComboId = combo.id;
+    this.formError = null;
+
+    this.comboForm.reset({
+      en_name: combo.en_name ?? '',
+      ar_name: combo.ar_name ?? '',
+      pieces: combo.pieces ?? null,
+      prices: combo.prices ?? null,
+      type: normalizeComboType(combo.type),
+      sort_order: combo.sort_order ?? 0,
+      status: Number(combo.status) === 1 ? 1 : 0,
+    });
+    this.isDialogVisible = true;
+  }
+
+  closeDialog(): void {
+    if (this.isSaving) {
+      return;
+    }
+    this.isDialogVisible = false;
+    this.formError = null;
+  }
+
+  saveCombo(): void {
+    this.comboForm.markAllAsTouched();
+    this.formError = null;
+
+    if (this.comboForm.invalid || this.isSaving) {
+      return;
+    }
+
+    const raw = this.comboForm.value;
+    const payload: IComboUpsertPayload = {
+      en_name: String(raw.en_name).trim(),
+      ar_name: String(raw.ar_name).trim(),
+      pieces: Number(raw.pieces),
+      prices: Number(raw.prices),
+      type: normalizeComboType(raw.type),
+      sort_order: raw.sort_order !== null && raw.sort_order !== '' ? Number(raw.sort_order) : 0,
+      status: Number(raw.status) === 1 ? 1 : 0,
+    };
+
+    if (!payload.en_name || !payload.ar_name) {
+      this.formError = 'English Name and Arabic Name cannot be blank.';
+      return;
+    }
+
+    this.isSaving = true;
+    this.ngxSpinnerService.show('actionsLoader');
+
+    const request$ =
+      this.isEditing && this.editingComboId !== null
+        ? this.comboService.updateComboOffer(this.editingComboId, payload)
+        : this.comboService.addComboOffer(payload);
+
+    request$
+      .pipe(
+        finalize(() => {
+          this.isSaving = false;
+          timer(150).subscribe(() => this.ngxSpinnerService.hide('actionsLoader'));
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: () => {
+          this.isDialogVisible = false;
+          this.messageService.add({
+            severity: 'success',
+            summary: this.isEditing ? 'Updated' : 'Created',
+            detail: this.isEditing
+              ? 'Combo updated successfully.'
+              : 'Combo created successfully.',
+          });
+          this.fetchCombos(false);
+        },
+        error: (err) => {
+          this.formError = extractApiErrorMessage(
+            err,
+            this.isEditing ? 'Failed to update combo.' : 'Failed to create combo.'
+          );
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: this.formError,
+          });
+        },
+      });
+  }
+
+  isComboToggling(comboId: number): boolean {
+    return this.togglingIds.has(comboId);
+  }
+
+  toggleComboStatus(combo: ComboData): void {
+    if (this.togglingIds.has(combo.id)) {
+      return;
+    }
+
+    const previousStatus = Number(combo.status) === 1 ? 1 : 0;
+    const nextStatus = previousStatus === 1 ? 0 : 1;
+
+    this.togglingIds.add(combo.id);
+    this.ngxSpinnerService.show('actionsLoader');
+
+    const request$ =
+      nextStatus === 1
+        ? this.comboService.enableComboOffer(combo.id)
+        : this.comboService.disableComboOffer(combo.id);
+
+    request$
+      .pipe(
+        finalize(() => {
+          this.togglingIds.delete(combo.id);
+          timer(150).subscribe(() => this.ngxSpinnerService.hide('actionsLoader'));
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: () => {
+          combo.status = nextStatus;
+          this.applyFilters();
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Updated',
+            detail: `Combo ${nextStatus === 1 ? 'enabled' : 'disabled'} successfully.`,
+          });
+        },
+        error: (err) => {
+          combo.status = previousStatus;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: extractApiErrorMessage(err, 'Failed to update combo status.'),
+          });
+        },
+      });
+  }
+
+  trackByComboId(_index: number, combo: ComboData): number {
+    return combo.id;
+  }
+}

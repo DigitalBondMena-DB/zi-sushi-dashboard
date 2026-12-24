@@ -1,0 +1,253 @@
+@if (!isInitialLoading) {
+<div class="card">
+  <app-combo-limits-header [comboId]="comboId" [combo]="combo" activeTab="item"
+    (navigateRequest)="handleNavigateRequest($event)">
+  </app-combo-limits-header>
+
+  <!-- Error Banner with Retry -->
+  @if (loadError) {
+  <div class="mb-4 p-4 rounded-xl bg-red-50 border border-red-200 flex flex-wrap justify-between items-center gap-3">
+    <div class="flex items-center gap-2 text-red-700">
+      <i class="pi pi-exclamation-circle text-lg"></i>
+      <span class="font-medium">{{ loadError }}</span>
+    </div>
+    <button pButton type="button" label="Retry" icon="pi pi-refresh"
+      class="p-button-sm p-button-danger p-button-outlined" (click)="retryLoad()">
+    </button>
+  </div>
+  }
+
+  <!-- Toolbar: Filters/Actions on Left, Search on Right -->
+  <div class="mb-3 flex flex-wrap justify-between items-center gap-3">
+    <div class="flex flex-wrap items-center gap-3">
+      <p-dropdown [options]="categoryOptions" [(ngModel)]="selectedCategoryId" optionLabel="label" optionValue="value"
+        placeholder="All Categories" [filter]="true" filterBy="label" [showClear]="true" (onChange)="onFilterChange()">
+      </p-dropdown>
+
+      <p-dropdown [options]="filterOptions" [(ngModel)]="selectedFilter" optionLabel="label" optionValue="value"
+        (onChange)="onFilterChange()">
+      </p-dropdown>
+
+      <button pButton type="button" label="Add New Items" icon="pi pi-plus" class="add-items-btn px-4"
+        [disabled]="isSaving" (click)="openAddItemsPopup()">
+      </button>
+
+      @if (combo?.type) {
+      <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-50 border border-gray-200">
+        <p-checkbox [(ngModel)]="applyToType" [binary]="true" inputId="itemApplyToType">
+        </p-checkbox>
+        <label for="itemApplyToType" class="text-sm text-gray-700 cursor-pointer select-none mb-0">
+          {{ applyToTypeLabel }}
+        </label>
+      </div>
+      }
+
+      @if (pendingChangesCount > 0) {
+      <span class="unsaved-pill">
+        <i class="pi pi-pencil text-xs"></i>
+        {{ pendingChangesCount }} unsaved
+      </span>
+      <button pButton type="button" label="Discard" icon="pi pi-undo" class="p-button-text p-button-sm text-gray-600"
+        [disabled]="isSaving" (click)="discardChanges()">
+      </button>
+      }
+
+      <button pButton type="button" label="Save" [icon]="isSaving ? 'pi pi-spin pi-spinner' : 'pi pi-save'"
+        class="btn-main px-4"
+        [disabled]="isSaving || hasInvalidPendingRows || (pendingChangesCount === 0 && !applyToType)"
+        (click)="saveChanges()">
+      </button>
+    </div>
+
+    <span class="p-input-icon-right">
+      <i class="pi pi-search"></i>
+      <input class="mb-0" type="text" pInputText [value]="searchTerm" placeholder="Search"
+        (input)="onSearchInput($event)" />
+    </span>
+  </div>
+  <!-- Item Limits Table -->
+  <p-table [value]="rows" [lazy]="true" [loading]="isTableLoading" [paginator]="totalRecords > 0" [first]="tableFirst"
+    [rows]="rowsPerPage" [totalRecords]="totalRecords" [rowsPerPageOptions]="[10, 25, 50, 100]"
+    [showCurrentPageReport]="true" currentPageReportTemplate="Showing {first} to {last} of {totalRecords} items"
+    [sortField]="sortBy" [sortOrder]="sortDir === 'asc' ? 1 : -1" (onLazyLoad)="onLazyLoad($event)"
+    [rowTrackBy]="trackByProductId" responsiveLayout="scroll">
+    <ng-template pTemplate="header">
+      <tr>
+        <th class="text-center" pSortableColumn="product_id">
+          ID <p-sortIcon field="product_id"></p-sortIcon>
+        </th>
+        <th class="text-center" pSortableColumn="en_food_name">
+          Name (EN) <p-sortIcon field="en_food_name"></p-sortIcon>
+        </th>
+        <th class="text-center" pSortableColumn="ar_food_name">
+          Name (AR) <p-sortIcon field="ar_food_name"></p-sortIcon>
+        </th>
+        <th class="text-center" pSortableColumn="category_en_name">
+          Category <p-sortIcon field="category_en_name"></p-sortIcon>
+        </th>
+        <th class="text-center">Pieces</th>
+        <th class="text-center" pSortableColumn="limit_enabled">
+          Status <p-sortIcon field="limit_enabled"></p-sortIcon>
+        </th>
+        <th class="text-center" pSortableColumn="limit_count">
+          Limit <p-sortIcon field="limit_count"></p-sortIcon>
+        </th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-row>
+      <tr [class.modified-row]="isRowModified(row.product_id)">
+        <td class="text-center">{{ row.product_id }}</td>
+        <td class="text-center">{{ row.en_food_name }}</td>
+        <td class="text-center" dir="rtl">{{ row.ar_food_name }}</td>
+        <td class="text-center">{{ row.category_en_name || '—' }}</td>
+
+        <td class="text-center">
+          @if (row.display_pieces.length > 0) {
+          <div class="flex flex-wrap justify-center gap-1">
+            @for (pc of row.display_pieces; track $index) {
+            <span class="piece-chip">{{ pc }} pcs</span>
+            }
+          </div>
+          } @else {
+          <span class="text-gray-400">—</span>
+          }
+        </td>
+
+        <td class="text-center">
+          <div class="flex items-center justify-center gap-2.5">
+            <p-inputSwitch [ngModel]="row.limit_enabled" [disabled]="isSaving"
+              (ngModelChange)="onToggleLimit(row, $event)">
+            </p-inputSwitch>
+
+            @if (!row.limit_enabled) {
+            <p-tag value="Unlimited" severity="secondary"></p-tag>
+            } @else if (row.limit_count === 0) {
+            <p-tag value="Excluded" severity="danger"></p-tag>
+            } @else {
+            <p-tag value="Limited" severity="warning"></p-tag>
+            }
+          </div>
+        </td>
+
+        <td class="text-center">
+          <div class="flex flex-col items-center">
+            <input type="number" min="0" step="1" pInputText class="limit-number-input"
+              [class.input-invalid]="row.validation_error" [disabled]="!row.limit_enabled || isSaving"
+              [placeholder]="row.limit_enabled ? '0' : 'Unlimited'" [ngModel]="row.limit_input"
+              (ngModelChange)="onLimitInputChange(row, $event)" />
+            @if (row.validation_error) {
+            <small class="text-red-600 text-xs mt-1">{{ row.validation_error }}</small>
+            }
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="7">
+          <div class="h-48 flex justify-center items-center flex-col">
+            <app-no-data-found-banner></app-no-data-found-banner>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+} @else {
+<app-loading-data-banner></app-loading-data-banner>
+}
+
+<!-- Add New Items Popup -->
+<p-dialog [(visible)]="isAddPopupVisible" [modal]="true" [draggable]="false" [resizable]="false"
+  [closable]="!isSubmittingPopup" [style]="{ width: '540px', maxWidth: '95vw' }" header="Add New Item Limits">
+  <div class="flex flex-col gap-4 pt-2 popup-form">
+    @if (popupError) {
+    <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+      <i class="pi pi-exclamation-triangle"></i>
+      <span>{{ popupError }}</span>
+    </div>
+    }
+
+    <!-- Info Notice: Per-item rule -->
+    <div class="p-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-xs flex items-start gap-2">
+      <i class="pi pi-info-circle mt-0.5"></i>
+      <span>
+        <strong>Per-Item Limit:</strong> The limit value applies <strong>individually to EACH selected item</strong>
+        (not shared across selected items). Enter <strong>0</strong> to exclude each selected item.
+      </span>
+    </div>
+
+    <!-- Items MultiSelect -->
+    <div>
+      <label class="font-medium text-gray-700 mb-1.5 block">
+        Select Items <span class="text-red-500">*</span>
+      </label>
+
+      @if (productsLoadError) {
+      <div
+        class="p-3 rounded-lg bg-red-50 border border-red-200 flex items-center justify-between gap-2 text-sm text-red-700">
+        <span>{{ productsLoadError }}</span>
+        <button pButton type="button" label="Retry" icon="pi pi-refresh"
+          class="p-button-sm p-button-danger p-button-outlined" (click)="loadAllProductsForPopup()">
+        </button>
+      </div>
+      } @else {
+      <p-multiSelect [options]="allProductOptions" [(ngModel)]="selectedProductIds" optionLabel="en_food_name"
+        optionValue="id" [filter]="true" filterBy="searchLabel" [virtualScroll]="true" [virtualScrollItemSize]="44"
+        [loading]="isProductsLoading" [disabled]="isProductsLoading || isSubmittingPopup" placeholder="Choose items..."
+        selectedItemsLabel="{0} items selected" [maxSelectedLabels]="3" display="chip" appendTo="body"
+        styleClass="w-full modal-select">
+        <ng-template let-item pTemplate="item">
+          <div class="flex flex-col">
+            <span class="font-medium text-gray-800">{{ item.en_food_name }}</span>
+            <span class="text-xs text-gray-500">
+              {{ item.ar_food_name }}
+              @if (item.category_name) {
+              <span> &middot; {{ item.category_name }}</span>
+              }
+            </span>
+          </div>
+        </ng-template>
+      </p-multiSelect>
+      }
+    </div>
+
+    <!-- Per-item Limit Number -->
+    <div>
+      <label class="font-medium text-gray-700 mb-1.5 block">
+        Limit per Item <span class="text-red-500">*</span>
+      </label>
+      <input type="number" min="0" step="1" pInputText class="w-full mb-0" [disabled]="isSubmittingPopup"
+        [(ngModel)]="popupLimitInput" placeholder="0 for excluded, or >= 1 for max pieces" />
+      <small class="text-xs text-gray-500 mt-1 block">
+        0 = Excluded from combo &middot; 1+ = Maximum allowed pieces per selected item
+      </small>
+    </div>
+
+    @if (combo?.type) {
+    <div class="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-gray-50 border border-gray-200">
+      <p-checkbox [(ngModel)]="popupApplyToType" [binary]="true" inputId="popupItemApplyToType">
+      </p-checkbox>
+      <label for="popupItemApplyToType" class="text-sm text-gray-700 cursor-pointer select-none mb-0">
+        {{ applyToTypeLabel }}
+      </label>
+    </div>
+    }
+
+    <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+      <button pButton type="button" label="Cancel" icon="pi pi-times" class="p-button-text text-gray-600"
+        [disabled]="isSubmittingPopup" (click)="closeAddItemsPopup()">
+      </button>
+      <button pButton type="button" label="Apply to Selected Items"
+        [icon]="isSubmittingPopup ? 'pi pi-spin pi-spinner' : 'pi pi-check'" class="btn-main px-4"
+        [disabled]="isSubmittingPopup || isProductsLoading || selectedProductIds.length === 0"
+        (click)="submitAddItems()">
+      </button>
+    </div>
+  </div>
+</p-dialog>
+
+<p-confirmDialog [style]="{ width: '430px' }"></p-confirmDialog>
+<p-toast></p-toast>

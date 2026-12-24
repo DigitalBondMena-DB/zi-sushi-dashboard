@@ -1,0 +1,798 @@
+import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { DialogModule } from 'primeng/dialog';
+import { DropdownModule } from 'primeng/dropdown';
+import { InputSwitchModule } from 'primeng/inputswitch';
+import { InputTextModule } from 'primeng/inputtext';
+import { MultiSelectModule } from 'primeng/multiselect';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { ToastModule } from 'primeng/toast';
+import { TooltipModule } from 'primeng/tooltip';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  EMPTY,
+  finalize,
+  of,
+  Subject,
+  switchMap,
+  tap,
+  timer,
+} from 'rxjs';
+import {
+  GroupLimitFilter,
+  GroupLimitSortBy,
+  IComboSummary,
+  IGroupCategoryOption,
+  IGroupLimitQueryParams,
+  IGroupLimitRow,
+  IGroupLimitSyncItem,
+  SortDirection,
+} from '../../../../../../core/Interfaces/b-combo/IDynamicComboLimits';
+import { ComboService } from '../../../../../../core/services/b-combo/combo.service';
+import { LoadingDataBannerComponent } from '../../../../../../shared/components/loading-data-banner/loading-data-banner.component';
+import { NoDataFoundBannerComponent } from '../../../../../../shared/components/no-data-found-banner/no-data-found-banner.component';
+import { ComboLimitsHeaderComponent } from '../shared/combo-limits-header/combo-limits-header.component';
+import {
+  extractApiErrorMessage,
+  formatComboTypeLabel,
+  normalizeComboType,
+  parseStrictPositiveInt,
+} from '../shared/combo-limits-utils';
+
+interface NormalizedCategoryOption {
+  category_id: number;
+  en_name: string;
+  ar_name: string;
+  searchLabel: string;
+}
+
+interface GroupEditRow extends IGroupLimitRow {
+  limit_input: string;
+  validation_error: string | null;
+}
+
+interface PendingGroupChange {
+  limit_count: number;
+  limit_input: string;
+  status: boolean;
+  category_ids: number[];
+  categories: IGroupCategoryOption[];
+  validation_error: string | null;
+}
+
+@Component({
+  selector: 'app-d-group-limits',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ButtonModule,
+    CheckboxModule,
+    ConfirmDialogModule,
+    DialogModule,
+    DropdownModule,
+    InputSwitchModule,
+    InputTextModule,
+    MultiSelectModule,
+    TableModule,
+    TagModule,
+    ToastModule,
+    TooltipModule,
+    LoadingDataBannerComponent,
+    NoDataFoundBannerComponent,
+    ComboLimitsHeaderComponent,
+  ],
+  templateUrl: './d-group-limits.component.html',
+  styleUrl: './d-group-limits.component.scss',
+  providers: [MessageService, ConfirmationService],
+})
+export class DGroupLimitsComponent implements OnInit {
+  private readonly comboService = inject(ComboService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly messageService = inject(MessageService);
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly ngxSpinnerService = inject(NgxSpinnerService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  comboId = '';
+  combo: IComboSummary | null = null;
+
+  rows: GroupEditRow[] = [];
+  availableCategories: NormalizedCategoryOption[] = [];
+  private readonly categoryDirectory = new Map<number, NormalizedCategoryOption>();
+  totalRecords = 0;
+
+  isInitialLoading = true;
+  isTableLoading = false;
+  isSaving = false;
+  loadError: string | null = null;
+
+  // Query state (newest first by default: latest_id desc)
+  searchTerm = '';
+  selectedFilter: GroupLimitFilter = 'all';
+  sortBy: GroupLimitSortBy = 'latest_id';
+  sortDir: SortDirection = 'desc';
+  currentPage = 1;
+  rowsPerPage = 10;
+  tableFirst = 0;
+
+  // Bulk apply checkbox
+  applyToType = false;
+
+  filterOptions: { label: string; value: GroupLimitFilter }[] = [
+    { label: 'All Groups', value: 'all' },
+    { label: 'Active', value: 'active' },
+    { label: 'Inactive', value: 'inactive' },
+  ];
+
+  // Add New Group Popup state
+  isAddPopupVisible = false;
+  popupCategoryIds: number[] = [];
+  popupLimitInput = '1';
+  popupApplyToType = false;
+  popupError: string | null = null;
+  isSubmittingPopup = false;
+
+  // Edit Categories Dialog for an existing group row (preserves 1:many rule cleanly)
+  isEditCategoriesDialogVisible = false;
+  editingCategoriesGroupName = '';
+  editingCategoriesOptions: NormalizedCategoryOption[] = [];
+  editingCategoriesSelectedIds: number[] = [];
+  editingCategoriesError: string | null = null;
+
+  // Dirty tracking across pages
+  private readonly originalSnapshots = new Map<
+    string,
+    { limit_count: number; status: boolean; category_ids: number[] }
+  >();
+  private readonly pendingChanges = new Map<string, PendingGroupChange>();
+
+  private readonly searchInput$ = new Subject<string>();
+  private readonly loadTrigger$ = new Subject<void>();
+
+  ngOnInit(): void {
+    this.setupReactiveStreams();
+
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const nextId = params.get('id') ?? '';
+        if (!nextId) {
+          this.router.navigate(['/dashboard/offers/combos']);
+          return;
+        }
+        this.comboId = nextId;
+        this.resetStateForCombo();
+        this.fetchComboFallback();
+        this.loadTrigger$.next();
+      });
+  }
+
+  private resetStateForCombo(): void {
+    this.combo = null;
+    this.rows = [];
+    this.availableCategories = [];
+    this.categoryDirectory.clear();
+    this.totalRecords = 0;
+    this.currentPage = 1;
+    this.tableFirst = 0;
+    this.searchTerm = '';
+    this.selectedFilter = 'all';
+    this.sortBy = 'latest_id';
+    this.sortDir = 'desc';
+    this.applyToType = false;
+    this.originalSnapshots.clear();
+    this.pendingChanges.clear();
+    this.isInitialLoading = true;
+    this.loadError = null;
+  }
+
+  private setupReactiveStreams(): void {
+    this.searchInput$
+      .pipe(
+        debounceTime(350),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((value) => {
+        this.searchTerm = value.trim();
+        this.currentPage = 1;
+        this.tableFirst = 0;
+        this.loadTrigger$.next();
+      });
+
+    this.loadTrigger$
+      .pipe(
+        tap(() => {
+          this.isTableLoading = true;
+          this.loadError = null;
+        }),
+        switchMap(() =>
+          this.comboService
+            .getGroupLimits(this.comboId, this.buildQueryParams())
+            .pipe(
+              catchError((err) => {
+                this.loadError = extractApiErrorMessage(
+                  err,
+                  'Failed to load group limits. Please try again.'
+                );
+                this.isInitialLoading = false;
+                this.isTableLoading = false;
+                this.messageService.add({
+                  severity: 'error',
+                  summary: 'Error',
+                  detail: this.loadError,
+                });
+                return EMPTY;
+              })
+            )
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((response) => {
+        this.isInitialLoading = false;
+        this.isTableLoading = false;
+        this.loadError = null;
+
+        if (response.combo) {
+          this.combo = { ...(this.combo ?? {}), ...response.combo };
+        }
+
+        const rawAvailable = response.available_categories ?? [];
+        this.availableCategories = rawAvailable
+          .map((cat) => this.normalizeCategory(cat))
+          .filter((cat): cat is NormalizedCategoryOption => cat !== null);
+
+        for (const cat of this.availableCategories) {
+          this.categoryDirectory.set(cat.category_id, cat);
+        }
+
+        const rawGroups = response.groups ?? response.data ?? [];
+        this.totalRecords =
+          response.pagination?.total ?? response.total ?? rawGroups.length;
+
+        this.rows = rawGroups.map((group) => this.hydrateGroupRow(group));
+      });
+  }
+
+  private fetchComboFallback(): void {
+    this.comboService
+      .getComboOfferById(this.comboId)
+      .pipe(
+        catchError(() => EMPTY),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((res) => {
+        if (res?.combo) {
+          this.combo = {
+            id: res.combo.id,
+            en_name: res.combo.en_name,
+            ar_name: res.combo.ar_name,
+            pieces: res.combo.pieces,
+            prices: res.combo.prices,
+            status: res.combo.status,
+            type: res.combo.type,
+          };
+        }
+      });
+  }
+
+  private normalizeCategory(cat: IGroupCategoryOption): NormalizedCategoryOption | null {
+    const id = Number(cat.category_id ?? cat.id);
+    if (!Number.isFinite(id) || id <= 0) {
+      return null;
+    }
+    const en = cat.en_name ?? `Category #${id}`;
+    const ar = cat.ar_name ?? '';
+    return {
+      category_id: id,
+      en_name: en,
+      ar_name: ar,
+      searchLabel: `${en} ${ar} ${id}`.trim(),
+    };
+  }
+
+  private buildQueryParams(): IGroupLimitQueryParams {
+    return {
+      search: this.searchTerm || undefined,
+      filter: this.selectedFilter,
+      sort_by: this.sortBy,
+      sort_dir: this.sortDir,
+      page: this.currentPage,
+      per_page: this.rowsPerPage,
+    };
+  }
+
+  private hydrateGroupRow(group: IGroupLimitRow): GroupEditRow {
+    const normalizedCategories = (group.categories ?? [])
+      .map((cat) => this.normalizeCategory(cat))
+      .filter((cat): cat is NormalizedCategoryOption => cat !== null);
+
+    for (const cat of normalizedCategories) {
+      this.categoryDirectory.set(cat.category_id, cat);
+    }
+
+    const categoryIds =
+      Array.isArray(group.category_ids) && group.category_ids.length > 0
+        ? group.category_ids.map(Number)
+        : normalizedCategories.map((c) => c.category_id);
+
+    const status = Boolean(group.status);
+    const limitCount = Number(group.limit_count) >= 1 ? Number(group.limit_count) : 1;
+
+    if (!this.originalSnapshots.has(group.limit_group)) {
+      this.originalSnapshots.set(group.limit_group, {
+        limit_count: limitCount,
+        status,
+        category_ids: [...categoryIds].sort((a, b) => a - b),
+      });
+    }
+
+    const pending = this.pendingChanges.get(group.limit_group);
+    if (pending) {
+      return {
+        ...group,
+        status: pending.status,
+        limit_count: pending.limit_count,
+        limit_input: pending.limit_input,
+        category_ids: [...pending.category_ids],
+        categories: [...pending.categories],
+        validation_error: pending.validation_error,
+      };
+    }
+
+    return {
+      ...group,
+      status,
+      limit_count: limitCount,
+      limit_input: String(limitCount),
+      category_ids: categoryIds,
+      categories: normalizedCategories,
+      validation_error: null,
+    };
+  }
+
+  onSearchInput(event: Event): void {
+    const value = (event.target as HTMLInputElement).value ?? '';
+    this.searchInput$.next(value);
+  }
+
+  onFilterChange(): void {
+    this.currentPage = 1;
+    this.tableFirst = 0;
+    this.loadTrigger$.next();
+  }
+
+  onLazyLoad(event: TableLazyLoadEvent): void {
+    const rows = event.rows ?? this.rowsPerPage;
+    const first = event.first ?? 0;
+    const nextPage = Math.floor(first / rows) + 1;
+
+    const allowedSortFields: GroupLimitSortBy[] = [
+      'latest_id',
+      'limit_group',
+      'limit_count',
+      'status',
+    ];
+    const nextSortBy =
+      typeof event.sortField === 'string' &&
+      allowedSortFields.includes(event.sortField as GroupLimitSortBy)
+        ? (event.sortField as GroupLimitSortBy)
+        : this.sortBy;
+    const nextSortDir: SortDirection = event.sortOrder === 1 ? 'asc' : 'desc';
+
+    const changed =
+      nextPage !== this.currentPage ||
+      rows !== this.rowsPerPage ||
+      nextSortBy !== this.sortBy ||
+      nextSortDir !== this.sortDir;
+
+    this.tableFirst = first;
+    this.currentPage = nextPage;
+    this.rowsPerPage = rows;
+    this.sortBy = nextSortBy;
+    this.sortDir = nextSortDir;
+
+    if (changed) {
+      this.loadTrigger$.next();
+    }
+  }
+
+  retryLoad(): void {
+    this.loadTrigger$.next();
+  }
+
+  onToggleStatus(row: GroupEditRow, active: boolean): void {
+    row.status = active;
+    if (active) {
+      const parsed = parseStrictPositiveInt(row.limit_input);
+      if (parsed === null) {
+        row.limit_count = 1;
+        row.limit_input = '1';
+      } else {
+        row.limit_count = parsed;
+      }
+      row.validation_error = null;
+    } else {
+      row.validation_error = null;
+    }
+
+    this.syncRowPendingState(row);
+  }
+
+  onLimitInputChange(row: GroupEditRow, rawValue: string): void {
+    if (!row.status) {
+      return;
+    }
+
+    row.limit_input = rawValue;
+    const parsed = parseStrictPositiveInt(rawValue);
+
+    if (parsed === null) {
+      row.validation_error = 'Group limit must be at least 1 (cannot be 0).';
+    } else {
+      row.limit_count = parsed;
+      row.validation_error = null;
+    }
+
+    this.syncRowPendingState(row);
+  }
+
+  openEditCategoriesDialog(row: GroupEditRow): void {
+    this.editingCategoriesGroupName = row.limit_group;
+    this.editingCategoriesError = null;
+    this.editingCategoriesSelectedIds = [...row.category_ids];
+
+    // Enforce 1:many rule: disallow categories currently assigned to any OTHER group
+    const assignedToOtherGroups = new Set<number>();
+    for (const other of this.rows) {
+      if (other.limit_group !== row.limit_group) {
+        for (const catId of other.category_ids) {
+          assignedToOtherGroups.add(catId);
+        }
+      }
+    }
+    for (const [groupName, pending] of this.pendingChanges.entries()) {
+      if (groupName !== row.limit_group) {
+        for (const catId of pending.category_ids) {
+          assignedToOtherGroups.add(catId);
+        }
+      }
+    }
+
+    // Selectable pool = categories in directory that are NOT assigned to another group
+    const optionsMap = new Map<number, NormalizedCategoryOption>();
+    for (const cat of this.availableCategories) {
+      if (!assignedToOtherGroups.has(cat.category_id)) {
+        optionsMap.set(cat.category_id, cat);
+      }
+    }
+    for (const cat of row.categories) {
+      const normalized = this.normalizeCategory(cat);
+      if (normalized) {
+        optionsMap.set(normalized.category_id, normalized);
+      }
+    }
+    for (const [catId, cat] of this.categoryDirectory.entries()) {
+      if (!assignedToOtherGroups.has(catId)) {
+        optionsMap.set(catId, cat);
+      }
+    }
+
+    this.editingCategoriesOptions = Array.from(optionsMap.values()).sort((a, b) =>
+      a.en_name.localeCompare(b.en_name)
+    );
+    this.isEditCategoriesDialogVisible = true;
+  }
+
+  applyEditedCategories(): void {
+    if (!this.editingCategoriesSelectedIds || this.editingCategoriesSelectedIds.length === 0) {
+      this.editingCategoriesError = 'A group must have at least one category.';
+      return;
+    }
+
+    const row = this.rows.find((r) => r.limit_group === this.editingCategoriesGroupName);
+    if (!row) {
+      this.isEditCategoriesDialogVisible = false;
+      return;
+    }
+
+    const uniqueIds = Array.from(new Set(this.editingCategoriesSelectedIds));
+    row.category_ids = uniqueIds;
+    row.categories = uniqueIds.map((id) => {
+      const found = this.categoryDirectory.get(id);
+      return found
+        ? { category_id: found.category_id, en_name: found.en_name, ar_name: found.ar_name }
+        : { category_id: id, en_name: `Category #${id}`, ar_name: '' };
+    });
+
+    this.syncRowPendingState(row);
+    this.isEditCategoriesDialogVisible = false;
+  }
+
+  private syncRowPendingState(row: GroupEditRow): void {
+    const original = this.originalSnapshots.get(row.limit_group);
+    const currentSortedIds = [...row.category_ids].sort((a, b) => a - b);
+
+    const sameIds =
+      original !== undefined &&
+      original.category_ids.length === currentSortedIds.length &&
+      original.category_ids.every((id, idx) => id === currentSortedIds[idx]);
+
+    const matchesOriginal =
+      original !== undefined &&
+      !row.validation_error &&
+      original.status === row.status &&
+      original.limit_count === row.limit_count &&
+      sameIds;
+
+    if (matchesOriginal) {
+      this.pendingChanges.delete(row.limit_group);
+    } else {
+      this.pendingChanges.set(row.limit_group, {
+        limit_count: row.limit_count,
+        limit_input: row.limit_input,
+        status: row.status,
+        category_ids: [...row.category_ids],
+        categories: [...row.categories],
+        validation_error: row.validation_error,
+      });
+    }
+  }
+
+  isRowModified(limitGroup: string): boolean {
+    return this.pendingChanges.has(limitGroup);
+  }
+
+  get pendingChangesCount(): number {
+    return this.pendingChanges.size;
+  }
+
+  get hasInvalidPendingRows(): boolean {
+    for (const change of this.pendingChanges.values()) {
+      if (change.validation_error) {
+        return true;
+      }
+      if (change.status && (change.limit_count < 1 || change.category_ids.length === 0)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  get applyToTypeLabel(): string {
+    return `Apply to all ${formatComboTypeLabel(this.combo?.type)} combos`;
+  }
+
+  discardChanges(): void {
+    this.pendingChanges.clear();
+    this.originalSnapshots.clear();
+    this.loadTrigger$.next();
+  }
+
+  saveChanges(): void {
+    if (this.isSaving) {
+      return;
+    }
+
+    if (this.hasInvalidPendingRows) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation Error',
+        detail: 'Please fix invalid group limits (must be >= 1) before saving.',
+      });
+      return;
+    }
+
+    if (this.pendingChanges.size === 0 && !this.applyToType) {
+      this.messageService.add({
+        severity: 'info',
+        summary: 'No Changes',
+        detail: 'There are no modified group limits to save.',
+      });
+      return;
+    }
+
+    this.isSaving = true;
+    this.ngxSpinnerService.show('actionsLoader');
+
+    // If table is paginated or filtered, fetch the complete group set first so sync never drops hidden pages
+    const needsFullList =
+      this.totalRecords > this.rows.length ||
+      Boolean(this.searchTerm) ||
+      this.selectedFilter !== 'all';
+
+    const baseGroups$ = needsFullList
+      ? this.comboService.getGroupLimits(this.comboId).pipe(
+          switchMap((res) => of(res.groups ?? res.data ?? []))
+        )
+      : of(this.rows);
+
+    baseGroups$
+      .pipe(
+        switchMap((allGroups) => {
+          const mergedGroups: IGroupLimitSyncItem[] = [];
+          const usedCategoryIds = new Set<number>();
+
+          for (const group of allGroups) {
+            const pending = this.pendingChanges.get(group.limit_group);
+            const status = pending ? pending.status : Boolean(group.status);
+            const limitCount = pending ? pending.limit_count : Number(group.limit_count);
+            const categoryIds = pending
+              ? pending.category_ids
+              : Array.isArray(group.category_ids) && group.category_ids.length > 0
+              ? group.category_ids.map(Number)
+              : (group.categories ?? []).map((c) => Number(c.category_id ?? c.id));
+
+            // Validate active groups strictly before sending
+            if (status && limitCount < 1) {
+              throw new Error(`Group "${group.limit_group}" limit must be at least 1.`);
+            }
+
+            for (const catId of categoryIds) {
+              if (usedCategoryIds.has(catId)) {
+                throw new Error(
+                  'A category cannot belong to more than one group (1:many rule violated).'
+                );
+              }
+              usedCategoryIds.add(catId);
+            }
+
+            mergedGroups.push({
+              limit_group: group.limit_group,
+              limit_count: limitCount,
+              category_ids: categoryIds,
+              status,
+            });
+          }
+
+          return this.comboService.syncGroupLimits(this.comboId, {
+            apply_to_type: this.applyToType ? normalizeComboType(this.combo?.type) : null,
+            groups: mergedGroups,
+          });
+        }),
+        finalize(() => {
+          this.isSaving = false;
+          timer(150).subscribe(() => this.ngxSpinnerService.hide('actionsLoader'));
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: (res) => {
+          this.pendingChanges.clear();
+          this.originalSnapshots.clear();
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Saved',
+            detail: res?.message || 'Group limits saved successfully.',
+          });
+          this.loadTrigger$.next();
+        },
+        error: (err) => {
+          const detail =
+            err instanceof Error
+              ? err.message
+              : extractApiErrorMessage(err, 'Failed to save group limits.');
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Save Failed',
+            detail,
+          });
+        },
+      });
+  }
+
+  // ---------- Add New Group Popup ----------
+
+  openAddGroupPopup(): void {
+    this.popupCategoryIds = [];
+    this.popupLimitInput = '1';
+    this.popupApplyToType = this.applyToType;
+    this.popupError = null;
+    this.isAddPopupVisible = true;
+  }
+
+  closeAddGroupPopup(): void {
+    if (this.isSubmittingPopup) {
+      return;
+    }
+    this.isAddPopupVisible = false;
+    this.popupError = null;
+  }
+
+  submitAddGroup(): void {
+    if (this.isSubmittingPopup) {
+      return;
+    }
+
+    this.popupError = null;
+
+    if (!this.popupCategoryIds || this.popupCategoryIds.length === 0) {
+      this.popupError = 'Please select at least one category for the group.';
+      return;
+    }
+
+    const parsedLimit = parseStrictPositiveInt(this.popupLimitInput);
+    if (parsedLimit === null) {
+      this.popupError = 'Group limit must be at least 1 (cannot be 0).';
+      return;
+    }
+
+    this.isSubmittingPopup = true;
+    this.ngxSpinnerService.show('actionsLoader');
+
+    this.comboService
+      .addGroupLimit(this.comboId, {
+        apply_to_type: this.popupApplyToType ? normalizeComboType(this.combo?.type) : null,
+        limit_count: parsedLimit,
+        category_ids: [...this.popupCategoryIds],
+      })
+      .pipe(
+        finalize(() => {
+          this.isSubmittingPopup = false;
+          timer(150).subscribe(() => this.ngxSpinnerService.hide('actionsLoader'));
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: (res) => {
+          this.isAddPopupVisible = false;
+          this.originalSnapshots.clear();
+          // Ensure newly added group appears at the top (newest first)
+          this.sortBy = 'latest_id';
+          this.sortDir = 'desc';
+          this.currentPage = 1;
+          this.tableFirst = 0;
+
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Group Created',
+            detail: res?.message || 'Group limit added successfully.',
+          });
+          this.loadTrigger$.next();
+        },
+        error: (err) => {
+          this.popupError = extractApiErrorMessage(
+            err,
+            'Failed to create group limit. Please check your selection and try again.'
+          );
+        },
+      });
+  }
+
+  handleNavigateRequest(url: string): void {
+    if (this.pendingChanges.size === 0) {
+      this.router.navigateByUrl(url);
+      return;
+    }
+
+    this.confirmationService.confirm({
+      header: 'Unsaved Changes',
+      message: `You have ${this.pendingChanges.size} unsaved group limit change(s). Leave without saving?`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Leave',
+      rejectLabel: 'Stay',
+      acceptButtonStyleClass: 'p-button-danger mx-2',
+      accept: () => {
+        this.pendingChanges.clear();
+        this.router.navigateByUrl(url);
+      },
+    });
+  }
+
+  trackByGroupName(_index: number, row: GroupEditRow): string {
+    return row.limit_group;
+  }
+}

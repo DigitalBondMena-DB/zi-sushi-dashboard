@@ -1,0 +1,16 @@
+:host ::ng-deep .limits-select {
+  min-width: 135px;
+  text-align: left;
+  background: transparent;
+}
+
+.field-error {
+  display: block;
+  margin-top: 0.25rem;
+  color: #dc2626;
+  font-size: 0.8rem;
+}
+
+.combo-dialog-form input {
+  margin-bottom: 0;
+}
