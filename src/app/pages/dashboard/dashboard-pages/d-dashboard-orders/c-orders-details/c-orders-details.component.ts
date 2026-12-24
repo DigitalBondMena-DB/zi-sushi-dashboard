@@ -17,6 +17,7 @@ import { timer } from 'rxjs';
 import {
   Addressinfo,
   IOrderById,
+  OrderCombo,
   Orderdetail,
   Promo,
 } from '../../../../../core/Interfaces/g-orders/IOrderById';
@@ -52,6 +53,7 @@ export class COrdersDetailsComponent {
   userAddress: Addressinfo[] = [];
   userPromoCode: Promo[] = [];
   userOrders: Orderdetail[] = [];
+  orderCombos: OrderCombo[] = [];
   allBranches!: IAllBranches;
   private activatedRoute = inject(ActivatedRoute);
   private router = inject(Router);
@@ -98,6 +100,8 @@ export class COrdersDetailsComponent {
       this.userPromoCode.push(this.order.order.promo);
     }
     this.userOrders = this.order.orderdetails;
+    this.orderCombos =
+      this.order.order_combos ?? this.order.order.order_combos ?? [];
     this.allBranches = this.activatedRoute.snapshot.data['branches'];
   }
 

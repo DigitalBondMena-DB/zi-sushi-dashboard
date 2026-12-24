@@ -119,9 +119,9 @@
       </ng-template>
     </p-table>
   </p-card>
-  } @if (order.order.combo_id) {
+  } @if (orderCombos.length) {
   <p-card header="Combo Details" styleClass="shadow-lg border">
-    <p-table [value]="[order.order]" responsiveLayout="scroll">
+    <p-table [value]="orderCombos" responsiveLayout="scroll">
       <ng-template pTemplate="header">
         <tr>
           <th class="text-center">Combo Name</th>
@@ -132,7 +132,7 @@
         <tr>
           <td class="text-center">{{ combo.combo_name }}</td>
           <td class="text-center">
-            {{ combo.combo.prices | currency : " EGP " }}
+            {{ (combo.combo?.prices ?? combo.combo_value) | currency : " EGP " }}
           </td>
         </tr>
       </ng-template>

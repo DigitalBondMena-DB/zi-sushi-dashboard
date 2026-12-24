@@ -1,7 +1,53 @@
 export interface IOrderById {
   order: Order;
   orderdetails: Orderdetail[];
+  order_combos?: OrderCombo[];
   pricing: Pricing;
+}
+
+export interface OrderComboInfo {
+  id: number;
+  pieces: number;
+  prices: number;
+  en_name: string;
+  ar_name: string;
+  status: number;
+  created_at: string;
+  updated_at: string;
+  type: string;
+  sort_order: number;
+}
+
+export interface OrderComboDetail {
+  id: number;
+  order_id: number;
+  order_combo_id: number;
+  product_id: number;
+  product_piece_price_id: number | null;
+  product_name: string | null;
+  pieces: number | null;
+  price: number;
+  quantity: number;
+  offer: number;
+  state: number;
+  en_choice_name: string | null;
+  created_at: string;
+  updated_at: string;
+  is_limited_time?: boolean;
+}
+
+export interface OrderCombo {
+  id: number;
+  order_id: number;
+  combo_id: number;
+  combo_name: string;
+  combo_value: number;
+  pieces_limit: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  combo: OrderComboInfo | null;
+  details: OrderComboDetail[];
 }
 
 export interface Pricing {
@@ -129,6 +175,8 @@ export interface Order {
   sublocationinfo: Sublocationinfo;
   addressinfo: Addressinfo;
   promo: Promo | null;
+  combo?: OrderComboInfo | null;
+  order_combos?: OrderCombo[];
   note_text?: string | null;
 }
 
