@@ -61,7 +61,6 @@
         (input)="onSearchInput($event)" />
     </span>
   </div>
-  <!-- Group Limits Table -->
   <p-table [value]="rows" [lazy]="true" [loading]="isTableLoading" [paginator]="totalRecords > 0" [first]="tableFirst"
     [rows]="rowsPerPage" [totalRecords]="totalRecords" [rowsPerPageOptions]="[10, 25, 50]"
     [showCurrentPageReport]="true" currentPageReportTemplate="Showing {first} to {last} of {totalRecords} groups"
