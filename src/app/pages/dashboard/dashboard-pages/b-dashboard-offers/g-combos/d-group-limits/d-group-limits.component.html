@@ -185,9 +185,10 @@
       </div>
       } @else {
       <p-multiSelect [options]="availableCategories" [(ngModel)]="popupCategoryIds" optionLabel="en_name"
-        optionValue="category_id" [filter]="true" filterBy="searchLabel" [disabled]="isSubmittingPopup"
-        placeholder="Choose unassigned categories..." selectedItemsLabel="{0} categories selected"
-        [maxSelectedLabels]="3" display="chip" appendTo="body" styleClass="w-full modal-select">
+        optionValue="category_id" [filter]="true" filterBy="searchLabel" scrollHeight="240px"
+        [disabled]="isSubmittingPopup" placeholder="Choose unassigned categories..."
+        selectedItemsLabel="{0} categories selected" [maxSelectedLabels]="3" display="comma" appendTo="body"
+        styleClass="w-full modal-select" panelStyleClass="modal-select-panel">
         <ng-template let-cat pTemplate="item">
           <div class="flex flex-col">
             <span class="font-medium text-gray-800">{{ cat.en_name }}</span>
@@ -254,8 +255,9 @@
         Assigned Categories <span class="text-red-500">*</span>
       </label>
       <p-multiSelect [options]="editingCategoriesOptions" [(ngModel)]="editingCategoriesSelectedIds"
-        optionLabel="en_name" optionValue="category_id" [filter]="true" filterBy="searchLabel"
-        placeholder="Select categories..." display="chip" appendTo="body" styleClass="w-full">
+        optionLabel="en_name" optionValue="category_id" [filter]="true" filterBy="searchLabel" scrollHeight="240px"
+        placeholder="Select categories..." selectedItemsLabel="{0} categories selected" [maxSelectedLabels]="3"
+        display="comma" appendTo="body" styleClass="w-full modal-select" panelStyleClass="modal-select-panel">
         <ng-template let-cat pTemplate="item">
           <div class="flex flex-col">
             <span class="font-medium text-gray-800">{{ cat.en_name }}</span>

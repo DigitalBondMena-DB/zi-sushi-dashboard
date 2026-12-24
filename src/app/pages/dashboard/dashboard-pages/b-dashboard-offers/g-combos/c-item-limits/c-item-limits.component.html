@@ -195,10 +195,10 @@
       </div>
       } @else {
       <p-multiSelect [options]="allProductOptions" [(ngModel)]="selectedProductIds" optionLabel="en_food_name"
-        optionValue="id" [filter]="true" filterBy="searchLabel" [virtualScroll]="true" [virtualScrollItemSize]="44"
+        optionValue="id" [filter]="true" filterBy="searchLabel" scrollHeight="240px"
         [loading]="isProductsLoading" [disabled]="isProductsLoading || isSubmittingPopup" placeholder="Choose items..."
-        selectedItemsLabel="{0} items selected" [maxSelectedLabels]="3" display="chip" appendTo="body"
-        styleClass="w-full modal-select">
+        selectedItemsLabel="{0} items selected" [maxSelectedLabels]="3" display="comma" appendTo="body"
+        styleClass="w-full modal-select" panelStyleClass="modal-select-panel">
         <ng-template let-item pTemplate="item">
           <div class="flex flex-col">
             <span class="font-medium text-gray-800">{{ item.en_food_name }}</span>
