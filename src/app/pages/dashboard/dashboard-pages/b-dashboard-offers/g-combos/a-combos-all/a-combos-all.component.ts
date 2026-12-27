@@ -127,10 +127,10 @@ export class ACombosAllComponent implements OnInit {
 
   private initForm(): void {
     this.comboForm = this.fb.group({
-      en_name: ['', [Validators.required, Validators.maxLength(255)]],
-      ar_name: ['', [Validators.required, Validators.maxLength(255)]],
+      en_name: ['', [Validators.required, Validators.maxLength(60)]],
+      ar_name: ['', [Validators.required, Validators.maxLength(60)]],
       pieces: [null, [Validators.required, Validators.min(1), Validators.pattern(/^[1-9]\d*$/)]],
-      prices: [null, [Validators.required, Validators.min(0)]],
+      prices: [null, [Validators.required, Validators.min(0.01)]],
       type: ['free_choice' as ComboType, [Validators.required]],
       sort_order: [0, [Validators.min(0), Validators.pattern(/^\d+$/)]],
       status: [1, [Validators.required]],

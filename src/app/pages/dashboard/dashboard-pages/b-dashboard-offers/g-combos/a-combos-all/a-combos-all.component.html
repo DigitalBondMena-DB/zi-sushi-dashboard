@@ -214,11 +214,16 @@
         <input
           type="text"
           pInputText
+          maxlength="60"
           formControlName="en_name"
           placeholder="e.g. Half Mirror 15+8 Pieces"
           class="w-full mb-0" />
         @if (comboForm.get('en_name')?.invalid && comboForm.get('en_name')?.touched) {
-          <small class="field-error">English name is required.</small>
+          @if (comboForm.get('en_name')?.hasError('required')) {
+            <small class="field-error">English name is required.</small>
+          } @else if (comboForm.get('en_name')?.hasError('maxlength')) {
+            <small class="field-error">English name must not exceed 60 characters.</small>
+          }
         }
       </div>
 
@@ -230,11 +235,16 @@
           type="text"
           pInputText
           dir="rtl"
+          maxlength="60"
           formControlName="ar_name"
           placeholder="مثال: هاف ميرور 23 قطعة"
           class="w-full mb-0" />
         @if (comboForm.get('ar_name')?.invalid && comboForm.get('ar_name')?.touched) {
-          <small class="field-error">Arabic name is required.</small>
+          @if (comboForm.get('ar_name')?.hasError('required')) {
+            <small class="field-error">Arabic name is required.</small>
+          } @else if (comboForm.get('ar_name')?.hasError('maxlength')) {
+            <small class="field-error">Arabic name must not exceed 60 characters.</small>
+          }
         }
       </div>
     </div>
@@ -263,14 +273,14 @@
         </label>
         <input
           type="number"
-          min="0"
+          min="0.01"
           step="any"
           pInputText
           formControlName="prices"
           placeholder="e.g. 499"
           class="w-full mb-0" />
         @if (comboForm.get('prices')?.invalid && comboForm.get('prices')?.touched) {
-          <small class="field-error">Price is required and must be 0 or greater.</small>
+          <small class="field-error">Price is required and must be greater than 0.</small>
         }
       </div>
     </div>
