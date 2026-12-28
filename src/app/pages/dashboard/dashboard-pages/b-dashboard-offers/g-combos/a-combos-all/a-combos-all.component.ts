@@ -139,7 +139,7 @@ export class ACombosAllComponent implements OnInit {
       en_name: ['', [Validators.required, Validators.maxLength(60)]],
       ar_name: ['', [Validators.required, Validators.maxLength(60)]],
       pieces: [null, [Validators.required, Validators.min(1), Validators.pattern(/^[1-9]\d*$/)]],
-      prices: [null, [Validators.required, Validators.min(0.01), Validators.pattern(/^\d+(\.\d+)?$/)]],
+      prices: [null, [Validators.required, Validators.min(1), Validators.pattern(/^[1-9]\d*$/)]],
       type: ['free_choice' as ComboType, [Validators.required]],
       sort_order: [0, [Validators.min(0), Validators.pattern(/^\d+$/)]],
       status: [1, [Validators.required]],

@@ -281,16 +281,16 @@
         </label>
         <input
           type="text"
-          inputmode="decimal"
+          inputmode="numeric"
           autocomplete="off"
           pInputText
           formControlName="prices"
           placeholder="e.g. 499"
           class="w-full mb-0"
-          (keydown)="onNumericKeydown($event, true)"
-          (input)="onNumericInput($event, 'prices', true)" />
+          (keydown)="onNumericKeydown($event, false)"
+          (input)="onNumericInput($event, 'prices', false)" />
         @if (comboForm.get('prices')?.invalid && comboForm.get('prices')?.touched) {
-          <small class="field-error">Price is required and must be greater than 0.</small>
+          <small class="field-error">Price must be a whole number of at least 1.</small>
         }
       </div>
     </div>
