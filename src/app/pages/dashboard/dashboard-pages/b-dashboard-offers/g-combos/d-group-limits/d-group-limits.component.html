@@ -62,7 +62,7 @@
     </span>
   </div>
   <p-table [value]="rows" [lazy]="true" [loading]="isTableLoading" [paginator]="totalRecords > 0" [first]="tableFirst"
-    [rows]="rowsPerPage" [totalRecords]="totalRecords" [rowsPerPageOptions]="[10, 25, 50]"
+    [rows]="rowsPerPage" [totalRecords]="totalRecords" [rowsPerPageOptions]="rowsPerPageOptions"
     [showCurrentPageReport]="true" currentPageReportTemplate="Showing {first} to {last} of {totalRecords} groups"
     [sortField]="sortBy" [sortOrder]="sortDir === 'asc' ? 1 : -1" (onLazyLoad)="onLazyLoad($event)"
     [rowTrackBy]="trackByGroupName" responsiveLayout="scroll">
@@ -81,7 +81,7 @@
       </tr>
     </ng-template>
 
-    <ng-template pTemplate="body" let-row>
+    <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
       <tr [class.modified-row]="isRowModified(row.limit_group)">
         <td class="text-center">
           <div class="flex items-center justify-center gap-2">
@@ -111,19 +111,22 @@
 
         <td class="text-center">
           <div class="flex items-center justify-center gap-2.5">
-            <p-inputSwitch [ngModel]="row.status" [disabled]="isSaving" (ngModelChange)="onToggleStatus(row, $event)">
+            <p-inputSwitch [inputId]="'group-status-' + rowIndex" [ngModel]="row.status" [disabled]="isSaving"
+              [ariaLabel]="'Toggle status for ' + row.limit_group" (ngModelChange)="onToggleStatus(row, $event)">
             </p-inputSwitch>
 
-            <p-tag [value]="row.status ? 'Active' : 'Inactive'" [severity]="row.status ? 'success' : 'secondary'">
-            </p-tag>
+            <label [attr.for]="'group-status-' + rowIndex" class="mb-0 cursor-pointer select-none">
+              <p-tag [value]="row.status ? 'Active' : 'Inactive'" [severity]="row.status ? 'success' : 'secondary'">
+              </p-tag>
+            </label>
           </div>
         </td>
 
         <td class="text-center">
           <div class="flex flex-col items-center">
-            <input type="number" min="1" step="1" pInputText class="limit-number-input"
-              [class.input-invalid]="row.validation_error" [disabled]="!row.status || isSaving" placeholder=">= 1"
-              [ngModel]="row.limit_input" (ngModelChange)="onLimitInputChange(row, $event)" />
+            <input type="text" inputmode="numeric" pInputText class="limit-number-input"
+              [class.input-invalid]="row.validation_error" [disabled]="!row.status || isSaving" placeholder="1"
+              [value]="row.limit_input" (keydown)="onLimitKeyDown($event)" (input)="onLimitInput($event, row)" />
             @if (row.validation_error) {
             <small class="text-red-600 text-xs mt-1">{{ row.validation_error }}</small>
             }
@@ -177,18 +180,22 @@
         Select Categories <span class="text-red-500">*</span>
       </label>
 
-      @if (availableCategories.length === 0) {
+      @if (availableCategories.length < 2) {
       <div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm flex items-center gap-2">
         <i class="pi pi-info-circle"></i>
+        @if (availableCategories.length === 0) {
         <span>All categories are already assigned to existing groups (each category can only belong to one
           group).</span>
+        } @else {
+        <span>At least 2 unassigned categories are required to create a new group (only 1 is available).</span>
+        }
       </div>
       } @else {
       <p-multiSelect [options]="availableCategories" [(ngModel)]="popupCategoryIds" optionLabel="en_name"
         optionValue="category_id" [filter]="true" filterBy="searchLabel" scrollHeight="240px"
-        [disabled]="isSubmittingPopup" placeholder="Choose unassigned categories..."
+        [disabled]="isSubmittingPopup" placeholder="Choose at least 2 unassigned categories..."
         selectedItemsLabel="{0} categories selected" [maxSelectedLabels]="3" display="comma" appendTo="body"
-        styleClass="w-full modal-select" panelStyleClass="modal-select-panel">
+        styleClass="w-full modal-select" panelStyleClass="modal-select-panel" (onChange)="popupError = null">
         <ng-template let-cat pTemplate="item">
           <div class="flex flex-col">
             <span class="font-medium text-gray-800">{{ cat.en_name }}</span>
@@ -199,8 +206,14 @@
         </ng-template>
       </p-multiSelect>
       <small class="text-xs text-gray-500 mt-1 block">
-        Showing {{ availableCategories.length }} available category(ies) not yet assigned to any group.
+        Select at least 2 categories. Showing {{ availableCategories.length }} available category(ies) not yet assigned
+        to any group.
       </small>
+      @if (popupCategoryIds.length === 1) {
+      <small class="text-xs text-red-600 mt-1 block">
+        Please select at least 2 categories for the group.
+      </small>
+      }
       }
     </div>
 
@@ -209,11 +222,12 @@
       <label class="font-medium text-gray-700 mb-1.5 block">
         Shared Group Limit <span class="text-red-500">*</span>
       </label>
-      <input type="number" min="1" step="1" pInputText class="w-full mb-0"
-        [disabled]="isSubmittingPopup || availableCategories.length === 0" [(ngModel)]="popupLimitInput"
-        placeholder="Minimum 1 (cannot be 0)" />
+      <input type="text" inputmode="numeric" pInputText class="w-full mb-0"
+        [disabled]="isSubmittingPopup || availableCategories.length < 2" [value]="popupLimitInput"
+        (keydown)="onLimitKeyDown($event)" (input)="onPopupLimitInput($event)"
+        placeholder="Minimum 1 (must be greater than 0)" />
       <small class="text-xs text-gray-500 mt-1 block">
-        Must be a whole number of at least 1. Zero (0) is not allowed for group limits.
+        Limit must be a whole number greater than 0.
       </small>
     </div>
 
@@ -233,7 +247,7 @@
       </button>
       <button pButton type="button" label="Create Group"
         [icon]="isSubmittingPopup ? 'pi pi-spin pi-spinner' : 'pi pi-check'" class="btn-main px-4"
-        [disabled]="isSubmittingPopup || availableCategories.length === 0 || popupCategoryIds.length === 0"
+        [disabled]="isSubmittingPopup || availableCategories.length < 2 || popupCategoryIds.length < 2"
         (click)="submitAddGroup()">
       </button>
     </div>
@@ -256,8 +270,9 @@
       </label>
       <p-multiSelect [options]="editingCategoriesOptions" [(ngModel)]="editingCategoriesSelectedIds"
         optionLabel="en_name" optionValue="category_id" [filter]="true" filterBy="searchLabel" scrollHeight="240px"
-        placeholder="Select categories..." selectedItemsLabel="{0} categories selected" [maxSelectedLabels]="3"
-        display="comma" appendTo="body" styleClass="w-full modal-select" panelStyleClass="modal-select-panel">
+        placeholder="Select at least 1 category..." selectedItemsLabel="{0} categories selected" [maxSelectedLabels]="3"
+        display="comma" appendTo="body" styleClass="w-full modal-select" panelStyleClass="modal-select-panel"
+        (onChange)="editingCategoriesError = null">
         <ng-template let-cat pTemplate="item">
           <div class="flex flex-col">
             <span class="font-medium text-gray-800">{{ cat.en_name }}</span>
@@ -268,9 +283,14 @@
         </ng-template>
       </p-multiSelect>
       <small class="text-xs text-gray-500 mt-1 block">
-        Only unassigned categories and this group's current categories are shown. Click Save on the page to persist
-        changes.
+        Select at least 1 category. Only unassigned categories and this group's current categories are shown. Click
+        Save on the page to persist changes.
       </small>
+      @if (editingCategoriesSelectedIds.length < 1) {
+      <small class="text-xs text-red-600 mt-1 block">
+        A group must have at least 1 category.
+      </small>
+      }
     </div>
 
     <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
@@ -278,7 +298,7 @@
         (click)="isEditCategoriesDialogVisible = false">
       </button>
       <button pButton type="button" label="Apply" icon="pi pi-check" class="btn-main px-4"
-        (click)="applyEditedCategories()">
+        [disabled]="editingCategoriesSelectedIds.length < 1" (click)="applyEditedCategories()">
       </button>
     </div>
   </div>

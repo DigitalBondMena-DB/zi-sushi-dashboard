@@ -42,8 +42,11 @@ import { ComboLimitsHeaderComponent } from '../shared/combo-limits-header/combo-
 import {
   extractApiErrorMessage,
   formatComboTypeLabel,
+  handlePositiveIntKeyDown,
+  LIMIT_GREATER_THAN_ZERO_ERROR,
   normalizeComboType,
-  parseStrictNonNegativeInt,
+  parseStrictPositiveInt,
+  sanitizePositiveIntInput,
 } from '../shared/combo-limits-utils';
 
 interface CategoryEditRow extends ICategoryLimitRow {
@@ -394,10 +397,10 @@ export class BCategoryLimitsComponent implements OnInit {
 
     row.limit_enabled = enabled;
     if (enabled) {
-      // Business rule: toggling ON defaults limit_count to 0 (Excluded)
-      row.limit_count = 0;
-      row.limit_input = '0';
-      row.is_excluded = true;
+      // Business rule: toggling ON defaults limit_count to 1 (minimum allowed)
+      row.limit_count = 1;
+      row.limit_input = '1';
+      row.is_excluded = false;
       row.validation_error = null;
     } else {
       // Business rule: toggling OFF disables input and resets to Unlimited
@@ -410,12 +413,17 @@ export class BCategoryLimitsComponent implements OnInit {
     this.syncRowPendingState(row);
   }
 
+  onLimitKeyDown(event: KeyboardEvent): void {
+    handlePositiveIntKeyDown(event);
+  }
+
   onLimitInput(event: Event, row: CategoryEditRow): void {
     const input = event.target as HTMLInputElement;
-    if (input.value.length > 3) {
-      input.value = input.value.slice(0, 3);
+    const sanitized = sanitizePositiveIntInput(input.value);
+    if (input.value !== sanitized) {
+      input.value = sanitized;
     }
-    this.onLimitInputChange(row, input.value);
+    this.onLimitInputChange(row, sanitized);
   }
 
   onLimitInputChange(row: CategoryEditRow, rawValue: string): void {
@@ -423,16 +431,17 @@ export class BCategoryLimitsComponent implements OnInit {
       return;
     }
 
-    row.limit_input = rawValue;
-    const parsed = parseStrictNonNegativeInt(rawValue);
+    const sanitized = sanitizePositiveIntInput(rawValue);
+    row.limit_input = sanitized;
+    const parsed = parseStrictPositiveInt(sanitized);
 
-    if (parsed === null || parsed > 999) {
+    if (parsed === null) {
       row.limit_count = null;
       row.is_excluded = false;
-      row.validation_error = 'Enter a whole number between 0 and 999.';
+      row.validation_error = LIMIT_GREATER_THAN_ZERO_ERROR;
     } else {
       row.limit_count = parsed;
-      row.is_excluded = parsed === 0;
+      row.is_excluded = false;
       row.validation_error = null;
     }
 

@@ -16,8 +16,10 @@ import { CItemLimitsComponent } from '../c-item-limits/c-item-limits.component';
 import { DGroupLimitsComponent } from '../d-group-limits/d-group-limits.component';
 import {
   extractApiErrorMessage,
+  LIMIT_GREATER_THAN_ZERO_ERROR,
   parseStrictNonNegativeInt,
   parseStrictPositiveInt,
+  sanitizePositiveIntInput,
 } from './combo-limits-utils';
 
 describe('Dynamic Combo Limits Utilities & Components', () => {
@@ -33,6 +35,10 @@ describe('Dynamic Combo Limits Utilities & Components', () => {
       expect(parseStrictPositiveInt('1')).toBe(1);
       expect(parseStrictPositiveInt(10)).toBe(10);
       expect(parseStrictPositiveInt('-3')).toBeNull();
+
+      expect(sanitizePositiveIntInput('00abc12-3.4!@#')).toBe('1234');
+      expect(sanitizePositiveIntInput('0')).toBe('');
+      expect(sanitizePositiveIntInput('e+-.')).toBe('');
     });
 
     it('extracts Laravel 422 validation errors and network errors cleanly', () => {
@@ -300,16 +306,16 @@ describe('Dynamic Combo Limits Utilities & Components', () => {
       fixture.detectChanges();
     });
 
-    it('defaults limit_count to 0 when toggled ON and clears when toggled OFF', () => {
+    it('defaults limit_count to 1 when toggled ON and clears when toggled OFF', () => {
       const maki = component.rows[0];
       expect(maki.limit_enabled).toBeFalse();
       expect(maki.limit_count).toBeNull();
 
       component.onToggleLimit(maki, true);
       expect(maki.limit_enabled).toBeTrue();
-      expect(maki.limit_count).toBe(0);
-      expect(maki.limit_input).toBe('0');
-      expect(maki.is_excluded).toBeTrue();
+      expect(maki.limit_count).toBe(1);
+      expect(maki.limit_input).toBe('1');
+      expect(maki.is_excluded).toBeFalse();
       expect(component.pendingChangesCount).toBe(1);
 
       component.onToggleLimit(maki, false);
@@ -332,6 +338,9 @@ describe('Dynamic Combo Limits Utilities & Components', () => {
     it('syncs modified limits with apply_to_type when checked', () => {
       const maki = component.rows[0];
       component.onToggleLimit(maki, true);
+      component.onLimitInputChange(maki, '0');
+      expect(maki.validation_error).toBe(LIMIT_GREATER_THAN_ZERO_ERROR);
+
       component.onLimitInputChange(maki, '6');
       component.applyToType = true;
 
@@ -425,6 +434,14 @@ describe('Dynamic Combo Limits Utilities & Components', () => {
     it('renders pieces array, loads popup items, and submits per-item limit payload', () => {
       expect(component.rows[0].display_pieces).toEqual(['4', '8']);
 
+      const item = component.rows[0];
+      component.onToggleLimit(item, true);
+      expect(item.limit_count).toBe(1);
+      expect(item.limit_input).toBe('1');
+      component.onLimitInputChange(item, '0');
+      expect(item.validation_error).toBe(LIMIT_GREATER_THAN_ZERO_ERROR);
+      expect(component.hasInvalidPendingRows).toBeTrue();
+
       component.openAddItemsPopup();
       expect(comboServiceSpy.getItemLimits).toHaveBeenCalledWith('27', {
         page: 1,
@@ -434,6 +451,11 @@ describe('Dynamic Combo Limits Utilities & Components', () => {
       expect(component.allProductOptions[0].id).toBe(498);
 
       component.selectedProductIds = [498, 501];
+      component.popupLimitInput = '0';
+      component.submitAddItems();
+      expect(component.popupError).toBe(LIMIT_GREATER_THAN_ZERO_ERROR);
+      expect(comboServiceSpy.addItemLimits).not.toHaveBeenCalled();
+
       component.popupLimitInput = '2';
       component.popupApplyToType = false;
       component.submitAddItems();
@@ -532,7 +554,7 @@ describe('Dynamic Combo Limits Utilities & Components', () => {
       component.popupLimitInput = '0';
       component.submitAddGroup();
 
-      expect(component.popupError).toContain('cannot be 0');
+      expect(component.popupError).toBe(LIMIT_GREATER_THAN_ZERO_ERROR);
       expect(comboServiceSpy.addGroupLimit).not.toHaveBeenCalled();
 
       component.popupLimitInput = '2';
@@ -548,7 +570,7 @@ describe('Dynamic Combo Limits Utilities & Components', () => {
     it('rejects 0 in inline group limit edit and marks invalid state', () => {
       const row = component.rows[0];
       component.onLimitInputChange(row, '0');
-      expect(row.validation_error).toContain('cannot be 0');
+      expect(row.validation_error).toBe(LIMIT_GREATER_THAN_ZERO_ERROR);
       expect(component.hasInvalidPendingRows).toBeTrue();
 
       component.onLimitInputChange(row, '3');
@@ -565,6 +587,97 @@ describe('Dynamic Combo Limits Utilities & Components', () => {
       expect(optionIds).toContain(23);
       expect(optionIds).toContain(24);
       expect(optionIds).toContain(30);
+    });
+
+    it('allows editing a group down to 1 category and rejects 0 categories', () => {
+      const row = component.rows[0];
+      component.openEditCategoriesDialog(row);
+
+      component.editingCategoriesSelectedIds = [];
+      component.applyEditedCategories();
+      expect(component.editingCategoriesError).toContain('at least 1 category');
+      expect(component.isEditCategoriesDialogVisible).toBeTrue();
+
+      component.editingCategoriesSelectedIds = [23];
+      component.applyEditedCategories();
+      expect(component.isEditCategoriesDialogVisible).toBeFalse();
+      expect(row.category_ids).toEqual([23]);
+      expect(component.pendingChangesCount).toBe(1);
+    });
+
+    it('does not leak categories cached from other groups into Edit Categories dialog', () => {
+      // Simulate a category that was previously loaded on another page and belongs to another group
+      const internal = component as unknown as {
+        categoryDirectory: Map<number, { category_id: number; en_name: string; ar_name: string; searchLabel: string }>;
+      };
+      internal.categoryDirectory.set(99, {
+        category_id: 99,
+        en_name: 'Other Page Group Cat',
+        ar_name: 'فئة أخرى',
+        searchLabel: 'Other Page Group Cat 99',
+      });
+
+      const row = component.rows[0];
+      component.openEditCategoriesDialog(row);
+      const optionIds = component.editingCategoriesOptions.map((c) => c.category_id);
+      expect(optionIds).not.toContain(99);
+    });
+
+    it('warns when the backend ignores a status toggle after save', () => {
+      const msgService = fixture.debugElement.injector.get(
+        (component as unknown as { messageService: { constructor: new () => unknown } }).messageService
+          .constructor as new () => { add: (msg: unknown) => void }
+      );
+      const addSpy = spyOn(msgService, 'add');
+
+      comboServiceSpy.syncGroupLimits.and.returnValue(of({ status: true }));
+      const row = component.rows[0];
+      component.onToggleStatus(row, false);
+      component.saveChanges();
+
+      expect(addSpy).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          severity: 'warn',
+          summary: 'Status Not Saved by Server',
+        })
+      );
+    });
+
+    it('builds rowsPerPageOptions with 10, 50, 100... capped at total', () => {
+      component.totalRecords = 0;
+      expect(component.rowsPerPageOptions).toEqual([10]);
+
+      component.totalRecords = 2;
+      expect(component.rowsPerPageOptions).toEqual([2]);
+
+      component.totalRecords = 75;
+      expect(component.rowsPerPageOptions).toEqual([10, 50, 75]);
+
+      component.totalRecords = 150;
+      expect(component.rowsPerPageOptions).toEqual([10, 50, 100, 150]);
+
+      // When server returns total smaller than current rowsPerPage, clamp rowsPerPage to total
+      comboServiceSpy.getGroupLimits.and.returnValue(
+        of({
+          groups: [
+            {
+              latest_id: 1,
+              limit_group: 'Group 1',
+              limit_count: 1,
+              status: true,
+              category_ids: [1],
+              categories: [{ category_id: 1, en_name: 'Cat 1', ar_name: 'فئة 1' }],
+            },
+          ],
+          available_categories: [],
+          total: 1,
+          pagination: { current_page: 1, per_page: 10, total: 1, last_page: 1 },
+        })
+      );
+
+      component.retryLoad();
+      expect(component.rowsPerPage).toBe(1);
+      expect(component.rowsPerPageOptions).toEqual([1]);
     });
   });
 });

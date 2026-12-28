@@ -55,6 +55,47 @@ export function parseStrictNonNegativeInt(value: unknown): number | null {
   return num;
 }
 
+export const LIMIT_GREATER_THAN_ZERO_ERROR = 'Limit must be a whole number greater than 0.';
+
+export function handlePositiveIntKeyDown(event: KeyboardEvent): void {
+  if (event.ctrlKey || event.metaKey || event.altKey) {
+    return;
+  }
+
+  const allowedKeys = [
+    'Backspace',
+    'Delete',
+    'Tab',
+    'Escape',
+    'Enter',
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowUp',
+    'ArrowDown',
+    'Home',
+    'End',
+  ];
+  if (allowedKeys.includes(event.key)) {
+    return;
+  }
+
+  if (!/^[0-9]$/.test(event.key)) {
+    event.preventDefault();
+    return;
+  }
+
+  const input = event.target as HTMLInputElement;
+  if (event.key === '0' && (input.value === '' || input.selectionStart === 0)) {
+    event.preventDefault();
+  }
+}
+
+export function sanitizePositiveIntInput(rawValue: string): string {
+  return String(rawValue ?? '')
+    .replace(/\D/g, '')
+    .replace(/^0+/, '');
+}
+
 export function parseStrictPositiveInt(value: unknown): number | null {
   const num = parseStrictNonNegativeInt(value);
   return num !== null && num >= 1 ? num : null;

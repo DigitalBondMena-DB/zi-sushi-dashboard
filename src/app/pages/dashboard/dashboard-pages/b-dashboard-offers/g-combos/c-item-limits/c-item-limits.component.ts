@@ -45,8 +45,11 @@ import { ComboLimitsHeaderComponent } from '../shared/combo-limits-header/combo-
 import {
   extractApiErrorMessage,
   formatComboTypeLabel,
+  handlePositiveIntKeyDown,
+  LIMIT_GREATER_THAN_ZERO_ERROR,
   normalizeComboType,
-  parseStrictNonNegativeInt,
+  parseStrictPositiveInt,
+  sanitizePositiveIntInput,
 } from '../shared/combo-limits-utils';
 
 interface ItemEditRow extends IItemLimitRow {
@@ -151,7 +154,7 @@ export class CItemLimitsComponent implements OnInit {
   productsLoadError: string | null = null;
   allProductOptions: ProductSelectOption[] = [];
   selectedProductIds: number[] = [];
-  popupLimitInput = '0';
+  popupLimitInput = '1';
   popupApplyToType = false;
   popupError: string | null = null;
   isSubmittingPopup = false;
@@ -432,10 +435,10 @@ export class CItemLimitsComponent implements OnInit {
   onToggleLimit(row: ItemEditRow, enabled: boolean): void {
     row.limit_enabled = enabled;
     if (enabled) {
-      // Business rule: toggling ON defaults limit_count to 0 (Excluded)
-      row.limit_count = 0;
-      row.limit_input = '0';
-      row.is_excluded = true;
+      // Business rule: toggling ON defaults limit_count to 1 (minimum allowed)
+      row.limit_count = 1;
+      row.limit_input = '1';
+      row.is_excluded = false;
       row.validation_error = null;
     } else {
       // Business rule: toggling OFF disables input and clears per-item override
@@ -448,25 +451,49 @@ export class CItemLimitsComponent implements OnInit {
     this.syncRowPendingState(row);
   }
 
+  onLimitKeyDown(event: KeyboardEvent): void {
+    handlePositiveIntKeyDown(event);
+  }
+
+  onLimitInput(event: Event, row: ItemEditRow): void {
+    const input = event.target as HTMLInputElement;
+    const sanitized = sanitizePositiveIntInput(input.value);
+    if (input.value !== sanitized) {
+      input.value = sanitized;
+    }
+    this.onLimitInputChange(row, sanitized);
+  }
+
   onLimitInputChange(row: ItemEditRow, rawValue: string): void {
     if (!row.limit_enabled) {
       return;
     }
 
-    row.limit_input = rawValue;
-    const parsed = parseStrictNonNegativeInt(rawValue);
+    const sanitized = sanitizePositiveIntInput(rawValue);
+    row.limit_input = sanitized;
+    const parsed = parseStrictPositiveInt(sanitized);
 
     if (parsed === null) {
       row.limit_count = null;
       row.is_excluded = false;
-      row.validation_error = 'Enter a whole number (0 or more).';
+      row.validation_error = LIMIT_GREATER_THAN_ZERO_ERROR;
     } else {
       row.limit_count = parsed;
-      row.is_excluded = parsed === 0;
+      row.is_excluded = false;
       row.validation_error = null;
     }
 
     this.syncRowPendingState(row);
+  }
+
+  onPopupLimitInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const sanitized = sanitizePositiveIntInput(input.value);
+    if (input.value !== sanitized) {
+      input.value = sanitized;
+    }
+    this.popupLimitInput = sanitized;
+    this.popupError = null;
   }
 
   private syncRowPendingState(row: ItemEditRow): void {
@@ -617,7 +644,7 @@ export class CItemLimitsComponent implements OnInit {
 
   openAddItemsPopup(): void {
     this.selectedProductIds = [];
-    this.popupLimitInput = '0';
+    this.popupLimitInput = '1';
     this.popupApplyToType = this.applyToType;
     this.popupError = null;
     this.isAddPopupVisible = true;
@@ -685,9 +712,9 @@ export class CItemLimitsComponent implements OnInit {
       return;
     }
 
-    const parsedLimit = parseStrictNonNegativeInt(this.popupLimitInput);
+    const parsedLimit = parseStrictPositiveInt(this.popupLimitInput);
     if (parsedLimit === null) {
-      this.popupError = 'Please enter a valid whole number (0 or more).';
+      this.popupError = LIMIT_GREATER_THAN_ZERO_ERROR;
       return;
     }
 

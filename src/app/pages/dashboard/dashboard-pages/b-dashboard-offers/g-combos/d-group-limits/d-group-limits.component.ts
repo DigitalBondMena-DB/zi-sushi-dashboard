@@ -46,8 +46,11 @@ import { ComboLimitsHeaderComponent } from '../shared/combo-limits-header/combo-
 import {
   extractApiErrorMessage,
   formatComboTypeLabel,
+  handlePositiveIntKeyDown,
+  LIMIT_GREATER_THAN_ZERO_ERROR,
   normalizeComboType,
   parseStrictPositiveInt,
+  sanitizePositiveIntInput,
 } from '../shared/combo-limits-utils';
 
 interface NormalizedCategoryOption {
@@ -152,6 +155,9 @@ export class DGroupLimitsComponent implements OnInit {
   editingCategoriesSelectedIds: number[] = [];
   editingCategoriesError: string | null = null;
 
+  // Track status changes sent in the latest save so we can warn if the backend ignores them
+  private lastSavedStatuses: Map<string, boolean> | null = null;
+
   // Dirty tracking across pages
   private readonly originalSnapshots = new Map<
     string,
@@ -195,6 +201,7 @@ export class DGroupLimitsComponent implements OnInit {
     this.applyToType = false;
     this.originalSnapshots.clear();
     this.pendingChanges.clear();
+    this.lastSavedStatuses = null;
     this.isInitialLoading = true;
     this.loadError = null;
   }
@@ -263,7 +270,35 @@ export class DGroupLimitsComponent implements OnInit {
         this.totalRecords =
           response.pagination?.total ?? response.total ?? rawGroups.length;
 
+        if (this.totalRecords > 0 && this.rowsPerPage > this.totalRecords) {
+          this.rowsPerPage = this.totalRecords;
+          this.currentPage = 1;
+          this.tableFirst = 0;
+        }
+
         this.rows = rawGroups.map((group) => this.hydrateGroupRow(group));
+
+        if (this.lastSavedStatuses) {
+          const revertedGroups: string[] = [];
+          for (const row of this.rows) {
+            const expectedStatus = this.lastSavedStatuses.get(row.limit_group);
+            if (expectedStatus !== undefined && row.status !== expectedStatus) {
+              revertedGroups.push(
+                `"${row.limit_group}" (expected ${expectedStatus ? 'Active' : 'Inactive'}, got ${row.status ? 'Active' : 'Inactive'})`
+              );
+            }
+          }
+          this.lastSavedStatuses = null;
+
+          if (revertedGroups.length > 0) {
+            this.messageService.add({
+              severity: 'warn',
+              summary: 'Status Not Saved by Server',
+              detail: `The server did not persist the status change for ${revertedGroups.join(', ')}.`,
+              life: 7000,
+            });
+          }
+        }
       });
   }
 
@@ -432,22 +467,46 @@ export class DGroupLimitsComponent implements OnInit {
     this.syncRowPendingState(row);
   }
 
+  onLimitKeyDown(event: KeyboardEvent): void {
+    handlePositiveIntKeyDown(event);
+  }
+
+  onLimitInput(event: Event, row: GroupEditRow): void {
+    const input = event.target as HTMLInputElement;
+    const sanitized = sanitizePositiveIntInput(input.value);
+    if (input.value !== sanitized) {
+      input.value = sanitized;
+    }
+    this.onLimitInputChange(row, sanitized);
+  }
+
   onLimitInputChange(row: GroupEditRow, rawValue: string): void {
     if (!row.status) {
       return;
     }
 
-    row.limit_input = rawValue;
-    const parsed = parseStrictPositiveInt(rawValue);
+    const sanitized = sanitizePositiveIntInput(rawValue);
+    row.limit_input = sanitized;
+    const parsed = parseStrictPositiveInt(sanitized);
 
     if (parsed === null) {
-      row.validation_error = 'Group limit must be at least 1 (cannot be 0).';
+      row.validation_error = LIMIT_GREATER_THAN_ZERO_ERROR;
     } else {
       row.limit_count = parsed;
       row.validation_error = null;
     }
 
     this.syncRowPendingState(row);
+  }
+
+  onPopupLimitInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const sanitized = sanitizePositiveIntInput(input.value);
+    if (input.value !== sanitized) {
+      input.value = sanitized;
+    }
+    this.popupLimitInput = sanitized;
+    this.popupError = null;
   }
 
   openEditCategoriesDialog(row: GroupEditRow): void {
@@ -472,7 +531,9 @@ export class DGroupLimitsComponent implements OnInit {
       }
     }
 
-    // Selectable pool = categories in directory that are NOT assigned to another group
+    // Selectable pool = unassigned available categories + this group's current/original categories
+    // + categories removed from other groups in local pending edits (never dump full categoryDirectory,
+    // which may contain categories assigned to groups on other paginated/filtered pages).
     const optionsMap = new Map<number, NormalizedCategoryOption>();
     for (const cat of this.availableCategories) {
       if (!assignedToOtherGroups.has(cat.category_id)) {
@@ -481,13 +542,36 @@ export class DGroupLimitsComponent implements OnInit {
     }
     for (const cat of row.categories) {
       const normalized = this.normalizeCategory(cat);
-      if (normalized) {
+      if (normalized && !assignedToOtherGroups.has(normalized.category_id)) {
         optionsMap.set(normalized.category_id, normalized);
       }
     }
-    for (const [catId, cat] of this.categoryDirectory.entries()) {
-      if (!assignedToOtherGroups.has(catId)) {
-        optionsMap.set(catId, cat);
+    const ownOriginal = this.originalSnapshots.get(row.limit_group);
+    if (ownOriginal) {
+      for (const catId of ownOriginal.category_ids) {
+        if (!assignedToOtherGroups.has(catId)) {
+          const cached = this.categoryDirectory.get(catId);
+          if (cached) {
+            optionsMap.set(catId, cached);
+          }
+        }
+      }
+    }
+    for (const [groupName, pending] of this.pendingChanges.entries()) {
+      if (groupName === row.limit_group) {
+        continue;
+      }
+      const otherOriginal = this.originalSnapshots.get(groupName);
+      if (!otherOriginal) {
+        continue;
+      }
+      for (const catId of otherOriginal.category_ids) {
+        if (!pending.category_ids.includes(catId) && !assignedToOtherGroups.has(catId)) {
+          const cached = this.categoryDirectory.get(catId);
+          if (cached) {
+            optionsMap.set(catId, cached);
+          }
+        }
       }
     }
 
@@ -498,8 +582,8 @@ export class DGroupLimitsComponent implements OnInit {
   }
 
   applyEditedCategories(): void {
-    if (!this.editingCategoriesSelectedIds || this.editingCategoriesSelectedIds.length === 0) {
-      this.editingCategoriesError = 'A group must have at least one category.';
+    if (!this.editingCategoriesSelectedIds || this.editingCategoriesSelectedIds.length < 1) {
+      this.editingCategoriesError = 'A group must have at least 1 category.';
       return;
     }
 
@@ -572,6 +656,34 @@ export class DGroupLimitsComponent implements OnInit {
     return false;
   }
 
+  get rowsPerPageOptions(): number[] {
+    const total = this.totalRecords;
+    if (total <= 0) {
+      return [10];
+    }
+
+    const options: number[] = [];
+    const standardSteps = [10, 50, 100, 200, 500, 1000];
+    for (const step of standardSteps) {
+      if (step < total) {
+        options.push(step);
+      }
+    }
+
+    // Add extra powers-of-10/5000 steps if total is very large
+    let nextStep = 2000;
+    while (nextStep < total) {
+      options.push(nextStep);
+      nextStep = nextStep === 2000 ? 5000 : nextStep * 2;
+    }
+
+    if (!options.includes(total)) {
+      options.push(total);
+    }
+
+    return options;
+  }
+
   get applyToTypeLabel(): string {
     return `Apply to all ${formatComboTypeLabel(this.combo?.type)} combos`;
   }
@@ -603,6 +715,14 @@ export class DGroupLimitsComponent implements OnInit {
         detail: 'There are no modified group limits to save.',
       });
       return;
+    }
+
+    const savedStatusSnapshot = new Map<string, boolean>();
+    for (const [groupName, pending] of this.pendingChanges.entries()) {
+      const orig = this.originalSnapshots.get(groupName);
+      if (!orig || orig.status !== pending.status) {
+        savedStatusSnapshot.set(groupName, pending.status);
+      }
     }
 
     this.isSaving = true;
@@ -671,6 +791,8 @@ export class DGroupLimitsComponent implements OnInit {
       )
       .subscribe({
         next: (res) => {
+          this.lastSavedStatuses =
+            savedStatusSnapshot.size > 0 ? savedStatusSnapshot : null;
           this.pendingChanges.clear();
           this.originalSnapshots.clear();
           this.messageService.add({
@@ -719,14 +841,14 @@ export class DGroupLimitsComponent implements OnInit {
 
     this.popupError = null;
 
-    if (!this.popupCategoryIds || this.popupCategoryIds.length === 0) {
-      this.popupError = 'Please select at least one category for the group.';
+    if (!this.popupCategoryIds || this.popupCategoryIds.length < 2) {
+      this.popupError = 'Please select at least 2 categories for the group.';
       return;
     }
 
     const parsedLimit = parseStrictPositiveInt(this.popupLimitInput);
     if (parsedLimit === null) {
-      this.popupError = 'Group limit must be at least 1 (cannot be 0).';
+      this.popupError = LIMIT_GREATER_THAN_ZERO_ERROR;
       return;
     }
 

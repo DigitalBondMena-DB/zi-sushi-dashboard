@@ -132,10 +132,10 @@
 
         <td class="text-center">
           <div class="flex flex-col items-center">
-            <input type="number" min="0" step="1" pInputText class="limit-number-input"
+            <input type="text" inputmode="numeric" pInputText class="limit-number-input"
               [class.input-invalid]="row.validation_error" [disabled]="!row.limit_enabled || isSaving"
-              [placeholder]="row.limit_enabled ? '0' : 'Unlimited'" [ngModel]="row.limit_input"
-              (ngModelChange)="onLimitInputChange(row, $event)" />
+              [placeholder]="row.limit_enabled ? '1' : 'Unlimited'" [value]="row.limit_input"
+              (keydown)="onLimitKeyDown($event)" (input)="onLimitInput($event, row)" />
             @if (row.validation_error) {
             <small class="text-red-600 text-xs mt-1">{{ row.validation_error }}</small>
             }
@@ -175,7 +175,7 @@
       <i class="pi pi-info-circle mt-0.5"></i>
       <span>
         <strong>Per-Item Limit:</strong> The limit value applies <strong>individually to EACH selected item</strong>
-        (not shared across selected items). Enter <strong>0</strong> to exclude each selected item.
+        (not shared across selected items) and must be greater than <strong>0</strong>.
       </span>
     </div>
 
@@ -219,10 +219,11 @@
       <label class="font-medium text-gray-700 mb-1.5 block">
         Limit per Item <span class="text-red-500">*</span>
       </label>
-      <input type="number" min="0" step="1" pInputText class="w-full mb-0" [disabled]="isSubmittingPopup"
-        [(ngModel)]="popupLimitInput" placeholder="0 for excluded, or >= 1 for max pieces" />
+      <input type="text" inputmode="numeric" pInputText class="w-full mb-0" [disabled]="isSubmittingPopup"
+        [value]="popupLimitInput" (keydown)="onLimitKeyDown($event)" (input)="onPopupLimitInput($event)"
+        placeholder="Minimum 1 (must be greater than 0)" />
       <small class="text-xs text-gray-500 mt-1 block">
-        0 = Excluded from combo &middot; 1+ = Maximum allowed pieces per selected item
+        Limit must be a whole number greater than 0.
       </small>
     </div>
 
