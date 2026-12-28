@@ -23,7 +23,6 @@ import {
   distinctUntilChanged,
   EMPTY,
   finalize,
-  of,
   Subject,
   switchMap,
   tap,
@@ -164,6 +163,8 @@ export class DGroupLimitsComponent implements OnInit {
     { limit_count: number; status: boolean; category_ids: number[] }
   >();
   private readonly pendingChanges = new Map<string, PendingGroupChange>();
+  // Category IDs selected in unsaved edits; hidden from other groups & Add Group until saved/discarded
+  pendingAssignedCategoryIds: number[] = [];
 
   private readonly searchInput$ = new Subject<string>();
   private readonly loadTrigger$ = new Subject<void>();
@@ -201,6 +202,7 @@ export class DGroupLimitsComponent implements OnInit {
     this.applyToType = false;
     this.originalSnapshots.clear();
     this.pendingChanges.clear();
+    this.pendingAssignedCategoryIds = [];
     this.lastSavedStatuses = null;
     this.isInitialLoading = true;
     this.loadError = null;
@@ -515,7 +517,14 @@ export class DGroupLimitsComponent implements OnInit {
     this.editingCategoriesSelectedIds = [...row.category_ids];
 
     // Enforce 1:many rule: disallow categories currently assigned to any OTHER group
+    // (including categories held in pendingAssignedCategoryIds from unsaved edits)
     const assignedToOtherGroups = new Set<number>();
+    const ownCurrentIds = new Set<number>(row.category_ids);
+    for (const catId of this.pendingAssignedCategoryIds) {
+      if (!ownCurrentIds.has(catId)) {
+        assignedToOtherGroups.add(catId);
+      }
+    }
     for (const other of this.rows) {
       if (other.limit_group !== row.limit_group) {
         for (const catId of other.category_ids) {
@@ -634,6 +643,26 @@ export class DGroupLimitsComponent implements OnInit {
         validation_error: row.validation_error,
       });
     }
+
+    this.refreshPendingAssignedCategoryIds();
+  }
+
+  private refreshPendingAssignedCategoryIds(): void {
+    const ids = new Set<number>();
+    for (const pending of this.pendingChanges.values()) {
+      for (const catId of pending.category_ids) {
+        ids.add(catId);
+      }
+    }
+    this.pendingAssignedCategoryIds = Array.from(ids);
+  }
+
+  get addGroupAvailableCategories(): NormalizedCategoryOption[] {
+    if (this.pendingAssignedCategoryIds.length === 0) {
+      return this.availableCategories;
+    }
+    const reserved = new Set<number>(this.pendingAssignedCategoryIds);
+    return this.availableCategories.filter((cat) => !reserved.has(cat.category_id));
   }
 
   isRowModified(limitGroup: string): boolean {
@@ -691,6 +720,7 @@ export class DGroupLimitsComponent implements OnInit {
   discardChanges(): void {
     this.pendingChanges.clear();
     this.originalSnapshots.clear();
+    this.pendingAssignedCategoryIds = [];
     this.loadTrigger$.next();
   }
 
@@ -708,7 +738,79 @@ export class DGroupLimitsComponent implements OnInit {
       return;
     }
 
-    if (this.pendingChanges.size === 0 && !this.applyToType) {
+    const changedGroups: IGroupLimitSyncItem[] = [];
+    const usedCategoryIds = new Set<number>();
+
+    if (this.pendingChanges.size > 0) {
+      for (const [limitGroup, pending] of this.pendingChanges.entries()) {
+        if (pending.status && pending.limit_count < 1) {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Save Failed',
+            detail: `Group "${limitGroup}" limit must be at least 1.`,
+          });
+          return;
+        }
+
+        for (const catId of pending.category_ids) {
+          if (usedCategoryIds.has(catId)) {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Save Failed',
+              detail:
+                'A category cannot belong to more than one group (1:many rule violated).',
+            });
+            return;
+          }
+          usedCategoryIds.add(catId);
+        }
+
+        changedGroups.push({
+          limit_group: limitGroup,
+          limit_count: pending.limit_count,
+          category_ids: [...pending.category_ids],
+          status: pending.status,
+        });
+      }
+    } else if (this.applyToType) {
+      for (const row of this.rows) {
+        const categoryIds =
+          Array.isArray(row.category_ids) && row.category_ids.length > 0
+            ? row.category_ids.map(Number)
+            : (row.categories ?? []).map((c) => Number(c.category_id ?? c.id));
+
+        if (row.status && row.limit_count < 1) {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Save Failed',
+            detail: `Group "${row.limit_group}" limit must be at least 1.`,
+          });
+          return;
+        }
+
+        for (const catId of categoryIds) {
+          if (usedCategoryIds.has(catId)) {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Save Failed',
+              detail:
+                'A category cannot belong to more than one group (1:many rule violated).',
+            });
+            return;
+          }
+          usedCategoryIds.add(catId);
+        }
+
+        changedGroups.push({
+          limit_group: row.limit_group,
+          limit_count: row.limit_count,
+          category_ids: categoryIds,
+          status: row.status,
+        });
+      }
+    }
+
+    if (changedGroups.length === 0) {
       this.messageService.add({
         severity: 'info',
         summary: 'No Changes',
@@ -728,61 +830,12 @@ export class DGroupLimitsComponent implements OnInit {
     this.isSaving = true;
     this.ngxSpinnerService.show('actionsLoader');
 
-    // If table is paginated or filtered, fetch the complete group set first so sync never drops hidden pages
-    const needsFullList =
-      this.totalRecords > this.rows.length ||
-      Boolean(this.searchTerm) ||
-      this.selectedFilter !== 'all';
-
-    const baseGroups$ = needsFullList
-      ? this.comboService.getGroupLimits(this.comboId).pipe(
-          switchMap((res) => of(res.groups ?? res.data ?? []))
-        )
-      : of(this.rows);
-
-    baseGroups$
+    this.comboService
+      .syncGroupLimits(this.comboId, {
+        apply_to_type: this.applyToType ? normalizeComboType(this.combo?.type) : null,
+        groups: changedGroups,
+      })
       .pipe(
-        switchMap((allGroups) => {
-          const mergedGroups: IGroupLimitSyncItem[] = [];
-          const usedCategoryIds = new Set<number>();
-
-          for (const group of allGroups) {
-            const pending = this.pendingChanges.get(group.limit_group);
-            const status = pending ? pending.status : Boolean(group.status);
-            const limitCount = pending ? pending.limit_count : Number(group.limit_count);
-            const categoryIds = pending
-              ? pending.category_ids
-              : Array.isArray(group.category_ids) && group.category_ids.length > 0
-              ? group.category_ids.map(Number)
-              : (group.categories ?? []).map((c) => Number(c.category_id ?? c.id));
-
-            // Validate active groups strictly before sending
-            if (status && limitCount < 1) {
-              throw new Error(`Group "${group.limit_group}" limit must be at least 1.`);
-            }
-
-            for (const catId of categoryIds) {
-              if (usedCategoryIds.has(catId)) {
-                throw new Error(
-                  'A category cannot belong to more than one group (1:many rule violated).'
-                );
-              }
-              usedCategoryIds.add(catId);
-            }
-
-            mergedGroups.push({
-              limit_group: group.limit_group,
-              limit_count: limitCount,
-              category_ids: categoryIds,
-              status,
-            });
-          }
-
-          return this.comboService.syncGroupLimits(this.comboId, {
-            apply_to_type: this.applyToType ? normalizeComboType(this.combo?.type) : null,
-            groups: mergedGroups,
-          });
-        }),
         finalize(() => {
           this.isSaving = false;
           timer(150).subscribe(() => this.ngxSpinnerService.hide('actionsLoader'));
@@ -795,6 +848,7 @@ export class DGroupLimitsComponent implements OnInit {
             savedStatusSnapshot.size > 0 ? savedStatusSnapshot : null;
           this.pendingChanges.clear();
           this.originalSnapshots.clear();
+          this.pendingAssignedCategoryIds = [];
           this.messageService.add({
             severity: 'success',
             summary: 'Saved',
@@ -909,6 +963,7 @@ export class DGroupLimitsComponent implements OnInit {
       acceptButtonStyleClass: 'p-button-danger mx-2',
       accept: () => {
         this.pendingChanges.clear();
+        this.pendingAssignedCategoryIds = [];
         this.router.navigateByUrl(url);
       },
     });

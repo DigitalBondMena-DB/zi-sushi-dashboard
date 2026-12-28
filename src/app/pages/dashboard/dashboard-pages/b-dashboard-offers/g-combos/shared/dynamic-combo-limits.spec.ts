@@ -623,6 +623,124 @@ describe('Dynamic Combo Limits Utilities & Components', () => {
       expect(optionIds).not.toContain(99);
     });
 
+    it('hides unsaved assigned categories from other groups and Add Group until save', () => {
+      comboServiceSpy.syncGroupLimits.and.returnValue(of({ status: true }));
+      comboServiceSpy.getGroupLimits.and.returnValue(
+        of({
+          groups: [
+            {
+              latest_id: 1220,
+              limit_group: 'Group 1',
+              limit_count: 1,
+              status: true,
+              category_ids: [23, 24],
+              categories: [
+                { category_id: 23, en_name: 'Fried Nigiri', ar_name: 'نيجيري مقلى' },
+                { category_id: 24, en_name: 'Nigiri', ar_name: 'نيجيري' },
+              ],
+            },
+            {
+              latest_id: 1219,
+              limit_group: 'Group 2',
+              limit_count: 2,
+              status: true,
+              category_ids: [25, 26],
+              categories: [
+                { category_id: 25, en_name: 'Maki', ar_name: 'ماكي' },
+                { category_id: 26, en_name: 'Hoso', ar_name: 'هوسو' },
+              ],
+            },
+          ],
+          available_categories: [
+            { category_id: 30, en_name: 'Sashimi', ar_name: 'ساشيمي' },
+            { category_id: 31, en_name: 'Gunkan', ar_name: 'جونكان' },
+          ],
+          total: 2,
+          pagination: { current_page: 1, per_page: 10, total: 2, last_page: 1 },
+        })
+      );
+
+      component.retryLoad();
+
+      // Edit Group 1 and assign category 30 without saving
+      const group1 = component.rows[0];
+      const group2 = component.rows[1];
+      component.openEditCategoriesDialog(group1);
+      component.editingCategoriesSelectedIds = [23, 24, 30];
+      component.applyEditedCategories();
+
+      expect(component.pendingAssignedCategoryIds).toContain(30);
+
+      // Category 30 must be hidden in Add New Group
+      expect(component.addGroupAvailableCategories.map((c) => c.category_id)).toEqual([31]);
+
+      // Category 30 must be hidden in Edit Categories for Group 2
+      component.openEditCategoriesDialog(group2);
+      const group2OptionIds = component.editingCategoriesOptions.map((c) => c.category_id);
+      expect(group2OptionIds).not.toContain(30);
+      expect(group2OptionIds).toContain(31);
+
+      // Save clears pendingAssignedCategoryIds
+      component.saveChanges();
+      expect(component.pendingAssignedCategoryIds).toEqual([]);
+    });
+
+    it('syncs only modified groups without refetching all pages', () => {
+      comboServiceSpy.syncGroupLimits.and.returnValue(of({ status: true }));
+      comboServiceSpy.getGroupLimits.and.returnValue(
+        of({
+          groups: [
+            {
+              latest_id: 1220,
+              limit_group: 'nigiri_group',
+              limit_count: 1,
+              status: true,
+              category_ids: [23, 24],
+              categories: [
+                { category_id: 23, en_name: 'Fried Nigiri', ar_name: 'نيجيري مقلى' },
+                { category_id: 24, en_name: 'Nigiri', ar_name: 'نيجيري' },
+              ],
+            },
+            {
+              latest_id: 1219,
+              limit_group: 'maki_group',
+              limit_count: 2,
+              status: true,
+              category_ids: [10, 11],
+              categories: [
+                { category_id: 10, en_name: 'Maki', ar_name: 'ماكي' },
+                { category_id: 11, en_name: 'Hoso Maki', ar_name: 'هوسو ماكي' },
+              ],
+            },
+          ],
+          available_categories: [],
+          total: 5,
+          pagination: { current_page: 1, per_page: 10, total: 5, last_page: 1 },
+        })
+      );
+
+      component.retryLoad();
+      comboServiceSpy.getGroupLimits.calls.reset();
+
+      // Modify only the first group; table reports total=5 > rows.length=2 (simulates pagination)
+      component.onLimitInputChange(component.rows[0], '4');
+      component.saveChanges();
+
+      expect(comboServiceSpy.syncGroupLimits).toHaveBeenCalledWith('27', {
+        apply_to_type: null,
+        groups: [
+          {
+            limit_group: 'nigiri_group',
+            limit_count: 4,
+            category_ids: [23, 24],
+            status: true,
+          },
+        ],
+      });
+      // Only the post-save reload call should happen (no pre-save full list fetch)
+      expect(comboServiceSpy.getGroupLimits.calls.count()).toBe(1);
+    });
+
     it('warns when the backend ignores a status toggle after save', () => {
       const msgService = fixture.debugElement.injector.get(
         (component as unknown as { messageService: { constructor: new () => unknown } }).messageService

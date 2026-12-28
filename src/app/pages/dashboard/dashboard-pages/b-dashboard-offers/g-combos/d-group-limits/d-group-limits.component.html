@@ -180,10 +180,10 @@
         Select Categories <span class="text-red-500">*</span>
       </label>
 
-      @if (availableCategories.length < 2) {
+      @if (addGroupAvailableCategories.length < 2) {
       <div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm flex items-center gap-2">
         <i class="pi pi-info-circle"></i>
-        @if (availableCategories.length === 0) {
+        @if (addGroupAvailableCategories.length === 0) {
         <span>All categories are already assigned to existing groups (each category can only belong to one
           group).</span>
         } @else {
@@ -191,7 +191,7 @@
         }
       </div>
       } @else {
-      <p-multiSelect [options]="availableCategories" [(ngModel)]="popupCategoryIds" optionLabel="en_name"
+      <p-multiSelect [options]="addGroupAvailableCategories" [(ngModel)]="popupCategoryIds" optionLabel="en_name"
         optionValue="category_id" [filter]="true" filterBy="searchLabel" scrollHeight="240px"
         [disabled]="isSubmittingPopup" placeholder="Choose at least 2 unassigned categories..."
         selectedItemsLabel="{0} categories selected" [maxSelectedLabels]="3" display="comma" appendTo="body"
@@ -206,7 +206,7 @@
         </ng-template>
       </p-multiSelect>
       <small class="text-xs text-gray-500 mt-1 block">
-        Select at least 2 categories. Showing {{ availableCategories.length }} available category(ies) not yet assigned
+        Select at least 2 categories. Showing {{ addGroupAvailableCategories.length }} available category(ies) not yet assigned
         to any group.
       </small>
       @if (popupCategoryIds.length === 1) {
@@ -223,7 +223,7 @@
         Shared Group Limit <span class="text-red-500">*</span>
       </label>
       <input type="text" inputmode="numeric" pInputText class="w-full mb-0"
-        [disabled]="isSubmittingPopup || availableCategories.length < 2" [value]="popupLimitInput"
+        [disabled]="isSubmittingPopup || addGroupAvailableCategories.length < 2" [value]="popupLimitInput"
         (keydown)="onLimitKeyDown($event)" (input)="onPopupLimitInput($event)"
         placeholder="Minimum 1 (must be greater than 0)" />
       <small class="text-xs text-gray-500 mt-1 block">
@@ -247,7 +247,7 @@
       </button>
       <button pButton type="button" label="Create Group"
         [icon]="isSubmittingPopup ? 'pi pi-spin pi-spinner' : 'pi pi-check'" class="btn-main px-4"
-        [disabled]="isSubmittingPopup || availableCategories.length < 2 || popupCategoryIds.length < 2"
+        [disabled]="isSubmittingPopup || addGroupAvailableCategories.length < 2 || popupCategoryIds.length < 2"
         (click)="submitAddGroup()">
       </button>
     </div>
