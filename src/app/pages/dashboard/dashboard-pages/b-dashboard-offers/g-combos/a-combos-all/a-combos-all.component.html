@@ -81,10 +81,16 @@
       #dt
       [value]="filteredCombos"
       [loading]="isTableLoading"
-      [paginator]="filteredCombos.length > 0"
-      [rows]="10"
-      [rowsPerPageOptions]="[10, 25, 50]"
+      [lazy]="true"
+      [lazyLoadOnInit]="false"
+      [paginator]="totalRecords > 0"
+      [first]="first"
+      [rows]="rowsPerPage"
+      [totalRecords]="totalRecords"
+      [rowsPerPageOptions]="paginationOptions"
       [showCurrentPageReport]="true"
+      (onPage)="onPageChange($event)"
+      (onSort)="onSort($event)"
       [rowTrackBy]="trackByComboId"
       responsiveLayout="scroll">
       <ng-template pTemplate="header">
@@ -255,13 +261,15 @@
           Number of Pieces <span class="text-red-500">*</span>
         </label>
         <input
-          type="number"
-          min="1"
-          step="1"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
           pInputText
           formControlName="pieces"
           placeholder="e.g. 24"
-          class="w-full mb-0" />
+          class="w-full mb-0"
+          (keydown)="onNumericKeydown($event, false)"
+          (input)="onNumericInput($event, 'pieces', false)" />
         @if (comboForm.get('pieces')?.invalid && comboForm.get('pieces')?.touched) {
           <small class="field-error">Pieces must be a whole number of at least 1.</small>
         }
@@ -272,13 +280,15 @@
           Price (EGP) <span class="text-red-500">*</span>
         </label>
         <input
-          type="number"
-          min="0.01"
-          step="any"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
           pInputText
           formControlName="prices"
           placeholder="e.g. 499"
-          class="w-full mb-0" />
+          class="w-full mb-0"
+          (keydown)="onNumericKeydown($event, true)"
+          (input)="onNumericInput($event, 'prices', true)" />
         @if (comboForm.get('prices')?.invalid && comboForm.get('prices')?.touched) {
           <small class="field-error">Price is required and must be greater than 0.</small>
         }

@@ -59,7 +59,7 @@
   </div>
   <!-- Category Limits Table -->
   <p-table [value]="rows" [lazy]="true" [loading]="isTableLoading" [paginator]="totalRecords > 0" [first]="tableFirst"
-    [rows]="rowsPerPage" [totalRecords]="totalRecords" [rowsPerPageOptions]="[10, 25, 50, 100]"
+    [rows]="rowsPerPage" [totalRecords]="totalRecords" [rowsPerPageOptions]="paginationOptions"
     [showCurrentPageReport]="true" currentPageReportTemplate="Showing {first} to {last} of {totalRecords} categories"
     [sortField]="sortBy" [sortOrder]="sortDir === 'asc' ? 1 : -1" (onLazyLoad)="onLazyLoad($event)"
     [rowTrackBy]="trackByCategoryId" responsiveLayout="scroll">
@@ -128,11 +128,11 @@
 
         <td class="text-center">
           <div class="flex flex-col items-center">
-            <input type="number" min="0" step="1" pInputText class="limit-number-input"
+            <input type="number" min="0" max="999" step="1" pInputText class="limit-number-input"
               [class.input-invalid]="row.validation_error"
               [disabled]="!row.limit_enabled || isRowReadOnly(row) || isSaving"
-              [placeholder]="row.limit_enabled ? '0' : 'Unlimited'" [ngModel]="row.limit_input"
-              (ngModelChange)="onLimitInputChange(row, $event)" />
+              [placeholder]="row.limit_enabled ? '0' : 'Unlimited'" [value]="row.limit_input"
+              (input)="onLimitInput($event, row)" />
             @if (row.validation_error) {
             <small class="text-red-600 text-xs mt-1">{{ row.validation_error }}</small>
             }

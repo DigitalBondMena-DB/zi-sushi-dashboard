@@ -16,7 +16,7 @@ import { DialogModule } from 'primeng/dialog';
 import { Dropdown, DropdownModule } from 'primeng/dropdown';
 import { InputSwitchModule } from 'primeng/inputswitch';
 import { InputTextModule } from 'primeng/inputtext';
-import { Table, TableModule } from 'primeng/table';
+import { Table, TableModule, TablePageEvent } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
@@ -75,6 +75,15 @@ export class ACombosAllComponent implements OnInit {
   combos: ComboData[] = [];
   filteredCombos: ComboData[] = [];
 
+  // Pagination state
+  totalRecords = 0;
+  currentPage = 1;
+  rowsPerPage = 10;
+  first = 0;
+  paginationOptions: number[] = [10];
+  private sortField = '';
+  private sortOrder = 1;
+
   isInitialLoading = true;
   isTableLoading = false;
   loadError: string | null = null;
@@ -130,7 +139,7 @@ export class ACombosAllComponent implements OnInit {
       en_name: ['', [Validators.required, Validators.maxLength(60)]],
       ar_name: ['', [Validators.required, Validators.maxLength(60)]],
       pieces: [null, [Validators.required, Validators.min(1), Validators.pattern(/^[1-9]\d*$/)]],
-      prices: [null, [Validators.required, Validators.min(0.01)]],
+      prices: [null, [Validators.required, Validators.min(0.01), Validators.pattern(/^\d+(\.\d+)?$/)]],
       type: ['free_choice' as ComboType, [Validators.required]],
       sort_order: [0, [Validators.min(0), Validators.pattern(/^\d+$/)]],
       status: [1, [Validators.required]],
@@ -146,7 +155,7 @@ export class ACombosAllComponent implements OnInit {
     this.loadError = null;
 
     this.comboService
-      .getAllComboOffers(1, 1000)
+      .getAllComboOffers(this.currentPage, this.rowsPerPage)
       .pipe(
         finalize(() => {
           this.isInitialLoading = false;
@@ -157,6 +166,9 @@ export class ACombosAllComponent implements OnInit {
       .subscribe({
         next: (response) => {
           this.combos = response?.combos?.data ?? [];
+          this.totalRecords = response?.combos?.total ?? this.combos.length;
+          this.currentPage = response?.combos?.current_page ?? this.currentPage;
+          this.updatePaginationOptions();
           this.applyFilters();
         },
         error: (err) => {
@@ -168,6 +180,67 @@ export class ACombosAllComponent implements OnInit {
           });
         },
       });
+  }
+
+  onPageChange(event: TablePageEvent): void {
+    const nextFirst = event.first ?? 0;
+    const nextRows = event.rows ?? this.rowsPerPage;
+    const nextPage = Math.floor(nextFirst / nextRows) + 1;
+
+    if (
+      nextFirst === this.first &&
+      nextRows === this.rowsPerPage &&
+      nextPage === this.currentPage
+    ) {
+      return;
+    }
+
+    this.first = nextFirst;
+    this.rowsPerPage = nextRows;
+    this.currentPage = nextPage;
+    this.fetchCombos(false);
+  }
+
+  onSort(event: { field?: string; order?: number }): void {
+    this.sortField = event.field ?? '';
+    this.sortOrder = event.order ?? 1;
+    this.sortFilteredCombos();
+  }
+
+  private updatePaginationOptions(): void {
+    if (this.totalRecords <= 0) {
+      this.paginationOptions = [10];
+      return;
+    }
+
+    const baseOptions = [10, 50, 100, 150];
+    const options = baseOptions.filter((opt) => opt < this.totalRecords);
+    options.push(this.totalRecords);
+    this.paginationOptions = options;
+  }
+
+  private sortFilteredCombos(): void {
+    if (!this.sortField) {
+      return;
+    }
+
+    const field = this.sortField as keyof ComboData;
+    this.filteredCombos.sort((a, b) => {
+      const valueA = a[field];
+      const valueB = b[field];
+
+      if (valueA == null && valueB == null) return 0;
+      if (valueA == null) return this.sortOrder;
+      if (valueB == null) return -this.sortOrder;
+
+      if (typeof valueA === 'number' && typeof valueB === 'number') {
+        return this.sortOrder === 1 ? valueA - valueB : valueB - valueA;
+      }
+
+      return this.sortOrder === 1
+        ? String(valueA).localeCompare(String(valueB))
+        : String(valueB).localeCompare(String(valueA));
+    });
   }
 
   onSearchInput(event: Event): void {
@@ -195,7 +268,7 @@ export class ACombosAllComponent implements OnInit {
     );
   }
 
-  applyFilters(table?: Table): void {
+  applyFilters(_table?: Table): void {
     const query = this.searchTerm.trim().toLowerCase();
 
     this.filteredCombos = this.combos.filter((combo) => {
@@ -220,9 +293,7 @@ export class ACombosAllComponent implements OnInit {
       );
     });
 
-    if (table) {
-      table.first = 0;
-    }
+    this.sortFilteredCombos();
   }
 
   getComboTypeLabel(type?: string | null): string {
@@ -402,6 +473,64 @@ export class ACombosAllComponent implements OnInit {
           });
         },
       });
+  }
+
+  onNumericKeydown(event: KeyboardEvent, allowDecimal = false): void {
+    const allowedKeys = [
+      'Backspace',
+      'Delete',
+      'Tab',
+      'Escape',
+      'Enter',
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowUp',
+      'ArrowDown',
+      'Home',
+      'End',
+    ];
+
+    if (allowedKeys.includes(event.key) || event.ctrlKey || event.metaKey) {
+      return;
+    }
+
+    if (allowDecimal && event.key === '.') {
+      const input = event.target as HTMLInputElement;
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      const remaining = input.value.slice(0, start) + input.value.slice(end);
+      if (!remaining.includes('.')) {
+        return;
+      }
+      event.preventDefault();
+      return;
+    }
+
+    if (!/^\d$/.test(event.key)) {
+      event.preventDefault();
+    }
+  }
+
+  onNumericInput(event: Event, controlName: 'pieces' | 'prices', allowDecimal = false): void {
+    const input = event.target as HTMLInputElement;
+    let sanitized: string;
+
+    if (allowDecimal) {
+      sanitized = input.value.replace(/[^0-9.]/g, '');
+      const firstDotIndex = sanitized.indexOf('.');
+      if (firstDotIndex !== -1) {
+        sanitized =
+          sanitized.slice(0, firstDotIndex + 1) +
+          sanitized.slice(firstDotIndex + 1).replace(/\./g, '');
+      }
+    } else {
+      sanitized = input.value.replace(/\D+/g, '');
+    }
+
+    if (input.value !== sanitized) {
+      input.value = sanitized;
+      this.comboForm.get(controlName)?.setValue(sanitized === '' ? null : sanitized);
+    }
   }
 
   trackByComboId(_index: number, combo: ComboData): number {

@@ -110,6 +110,7 @@ export class BCategoryLimitsComponent implements OnInit {
   currentPage = 1;
   rowsPerPage = 10;
   tableFirst = 0;
+  paginationOptions: number[] = [10];
 
   // Optional bulk apply flag
   applyToType = false;
@@ -156,7 +157,9 @@ export class BCategoryLimitsComponent implements OnInit {
     this.rows = [];
     this.totalRecords = 0;
     this.currentPage = 1;
+    this.rowsPerPage = 10;
     this.tableFirst = 0;
+    this.paginationOptions = [10];
     this.searchTerm = '';
     this.selectedFilter = 'all';
     this.sortBy = 'category_id';
@@ -224,6 +227,15 @@ export class BCategoryLimitsComponent implements OnInit {
         this.totalRecords =
           response.pagination?.total ?? response.total ?? rawRows.length;
 
+        const apiPerPage = Number(response.pagination?.per_page);
+        if (Number.isFinite(apiPerPage) && apiPerPage > 0) {
+          this.rowsPerPage =
+            this.totalRecords > 0
+              ? Math.min(apiPerPage, this.totalRecords)
+              : apiPerPage;
+        }
+        this.updatePaginationOptions();
+
         this.rows = rawRows.map((row) => this.hydrateRow(row));
       });
   }
@@ -248,6 +260,26 @@ export class BCategoryLimitsComponent implements OnInit {
           };
         }
       });
+  }
+
+  private updatePaginationOptions(): void {
+    if (this.totalRecords <= 0) {
+      this.paginationOptions = [this.rowsPerPage > 0 ? this.rowsPerPage : 10];
+      return;
+    }
+
+    const baseOptions = [10, 50, 100];
+    const optionsSet = new Set<number>(
+      baseOptions.filter((opt) => opt < this.totalRecords)
+    );
+
+    if (this.rowsPerPage > 0 && this.rowsPerPage < this.totalRecords) {
+      optionsSet.add(this.rowsPerPage);
+    }
+
+    const sortedOptions = Array.from(optionsSet).sort((a, b) => a - b);
+    sortedOptions.push(this.totalRecords);
+    this.paginationOptions = sortedOptions;
   }
 
   private buildQueryParams(): ICategoryLimitQueryParams {
@@ -378,6 +410,14 @@ export class BCategoryLimitsComponent implements OnInit {
     this.syncRowPendingState(row);
   }
 
+  onLimitInput(event: Event, row: CategoryEditRow): void {
+    const input = event.target as HTMLInputElement;
+    if (input.value.length > 3) {
+      input.value = input.value.slice(0, 3);
+    }
+    this.onLimitInputChange(row, input.value);
+  }
+
   onLimitInputChange(row: CategoryEditRow, rawValue: string): void {
     if (this.isRowReadOnly(row) || !row.limit_enabled) {
       return;
@@ -386,10 +426,10 @@ export class BCategoryLimitsComponent implements OnInit {
     row.limit_input = rawValue;
     const parsed = parseStrictNonNegativeInt(rawValue);
 
-    if (parsed === null) {
+    if (parsed === null || parsed > 999) {
       row.limit_count = null;
       row.is_excluded = false;
-      row.validation_error = 'Enter a whole number (0 or more).';
+      row.validation_error = 'Enter a whole number between 0 and 999.';
     } else {
       row.limit_count = parsed;
       row.is_excluded = parsed === 0;
