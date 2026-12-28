@@ -932,6 +932,12 @@ export class DGroupLimitsComponent implements OnInit {
           this.currentPage = 1;
           this.tableFirst = 0;
 
+          // Grow per_page by 1 (up to the default limit of 10) so the newly
+          // created group doesn't push an existing row onto a second page.
+          if (this.rowsPerPage < 10) {
+            this.rowsPerPage = Math.min(10, Math.max(this.rowsPerPage, this.totalRecords) + 1);
+          }
+
           this.messageService.add({
             severity: 'success',
             summary: 'Group Created',
