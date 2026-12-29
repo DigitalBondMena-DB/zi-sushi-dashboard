@@ -4,10 +4,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { ComboService } from '../../../../../../core/services/b-combo/combo.service';
 import { CategoriesService } from '../../../../../../core/services/h-category/categories.service';
 import { IAddComboResponse } from '../../../../../../core/Interfaces/b-combo/IAddComboResponse';
+import { IGetAllComboOffers } from '../../../../../../core/Interfaces/b-combo/IGetAllComboOffers';
 import { Getproduct } from '../../../../../../core/Interfaces/b-combo/IGetComboOfferById';
 import { IAllCategory } from '../../../../../../core/Interfaces/h-category/IAllCategory';
 import { ACombosAllComponent } from '../a-combos-all/a-combos-all.component';
@@ -215,6 +216,92 @@ describe('Dynamic Combo Limits Utilities & Components', () => {
         sort_order: 3,
         status: 1,
       });
+    });
+
+    it('clamps rowsPerPage to total when total < 10 and renders the selected limit label immediately', async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(component.totalRecords).toBe(2);
+      expect(component.rowsPerPage).toBe(2);
+      expect(component.paginationOptions).toEqual([2]);
+
+      const labelEl = fixture.nativeElement.querySelector(
+        '.p-paginator-rpp-options .p-dropdown-label'
+      ) as HTMLElement | null;
+      expect(labelEl).not.toBeNull();
+      expect(labelEl?.textContent?.trim()).toBe('2');
+      expect(labelEl?.classList.contains('p-dropdown-label-empty')).toBeFalse();
+    });
+
+    it('builds 10, 50, 100, ... options ending with total and displays the initial value after async load', async () => {
+      const makeResponse = (total: number | string): IGetAllComboOffers => ({
+        combos: {
+          current_page: 1,
+          data: [
+            {
+              id: 27,
+              en_name: 'Half Mirror 15+8',
+              ar_name: 'هاف ميرور',
+              pieces: 23,
+              prices: 450,
+              status: 1,
+              type: 'half_mirror',
+              sort_order: 1,
+              created_at: '',
+              updated_at: '',
+              limits: [],
+            },
+          ],
+          first_page_url: '',
+          from: 1,
+          last_page: 1,
+          last_page_url: '',
+          next_page_url: null,
+          path: '',
+          per_page: 10,
+          prev_page_url: null,
+          to: 1,
+          total: total as number,
+        },
+      });
+
+      const cases: Array<{ total: number | string; expectedOptions: number[]; expectedRows: number }> = [
+        { total: 6, expectedOptions: [6], expectedRows: 6 },
+        { total: 25, expectedOptions: [10, 25], expectedRows: 10 },
+        { total: '75', expectedOptions: [10, 50, 75], expectedRows: 10 },
+        { total: 120, expectedOptions: [10, 50, 100, 120], expectedRows: 10 },
+        { total: 650, expectedOptions: [10, 50, 100, 200, 500, 650], expectedRows: 10 },
+        { total: 2500, expectedOptions: [10, 50, 100, 200, 500, 1000, 2000, 2500], expectedRows: 10 },
+      ];
+
+      for (const testCase of cases) {
+        const response$ = new Subject<IGetAllComboOffers>();
+        comboServiceSpy.getAllComboOffers.and.returnValue(response$.asObservable());
+
+        const asyncFixture = TestBed.createComponent(ACombosAllComponent);
+        const asyncComp = asyncFixture.componentInstance;
+        asyncFixture.detectChanges();
+
+        response$.next(makeResponse(testCase.total));
+        response$.complete();
+
+        asyncFixture.detectChanges();
+        await asyncFixture.whenStable();
+        asyncFixture.detectChanges();
+
+        expect(asyncComp.paginationOptions).toEqual(testCase.expectedOptions);
+        expect(asyncComp.rowsPerPage).toBe(testCase.expectedRows);
+
+        const labelEl = asyncFixture.nativeElement.querySelector(
+          '.p-paginator-rpp-options .p-dropdown-label'
+        ) as HTMLElement | null;
+        expect(labelEl).not.toBeNull();
+        expect(labelEl?.textContent?.trim()).toBe(String(testCase.expectedRows));
+        expect(labelEl?.classList.contains('p-dropdown-label-empty')).toBeFalse();
+
+        asyncFixture.destroy();
+      }
     });
   });
 
@@ -465,6 +552,128 @@ describe('Dynamic Combo Limits Utilities & Components', () => {
         product_ids: [498, 501],
         limit_count: 2,
       });
+    });
+
+    it('clamps rowsPerPage to total when total < 10 and renders the selected limit label immediately', async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(component.totalRecords).toBe(1);
+      expect(component.rowsPerPage).toBe(1);
+      expect(component.paginationOptions).toEqual([1]);
+
+      const labelEl = fixture.nativeElement.querySelector(
+        '.p-paginator-rpp-options .p-dropdown-label'
+      ) as HTMLElement | null;
+      expect(labelEl).not.toBeNull();
+      expect(labelEl?.textContent?.trim()).toBe('1');
+      expect(labelEl?.classList.contains('p-dropdown-label-empty')).toBeFalse();
+    });
+
+    it('builds 10, 50, 100, ... options ending with total and displays initial value after async load', async () => {
+      const cases: Array<{ total: number | string; expectedOptions: number[]; expectedRows: number }> = [
+        { total: 6, expectedOptions: [6], expectedRows: 6 },
+        { total: 25, expectedOptions: [10, 25], expectedRows: 10 },
+        { total: '75', expectedOptions: [10, 50, 75], expectedRows: 10 },
+        { total: 120, expectedOptions: [10, 50, 100, 120], expectedRows: 10 },
+        { total: 650, expectedOptions: [10, 50, 100, 200, 500, 650], expectedRows: 10 },
+      ];
+
+      for (const testCase of cases) {
+        const response$ = new Subject<any>();
+        comboServiceSpy.getItemLimits.and.returnValue(response$.asObservable());
+
+        const asyncFixture = TestBed.createComponent(CItemLimitsComponent);
+        const asyncComp = asyncFixture.componentInstance;
+        asyncFixture.detectChanges();
+
+        response$.next({
+          items: [
+            {
+              product_id: 498,
+              en_food_name: 'Salmon Roll',
+              ar_food_name: 'سلمون رول',
+              category_en_name: 'Maki',
+              pieces: [4, 8],
+              limit_enabled: false,
+              limit_count: null,
+              is_excluded: false,
+            },
+          ],
+          pagination: { current_page: 1, per_page: 10, total: testCase.total, last_page: 1 },
+        });
+        response$.complete();
+
+        asyncFixture.detectChanges();
+        await asyncFixture.whenStable();
+        asyncFixture.detectChanges();
+
+        expect(asyncComp.paginationOptions).toEqual(testCase.expectedOptions);
+        expect(asyncComp.rowsPerPage).toBe(testCase.expectedRows);
+
+        const labelEl = asyncFixture.nativeElement.querySelector(
+          '.p-paginator-rpp-options .p-dropdown-label'
+        ) as HTMLElement | null;
+        expect(labelEl).not.toBeNull();
+        expect(labelEl?.textContent?.trim()).toBe(String(testCase.expectedRows));
+        expect(labelEl?.classList.contains('p-dropdown-label-empty')).toBeFalse();
+
+        asyncFixture.destroy();
+      }
+    });
+
+    it('selects the dynamic last pagination option for large totals without RangeError', async () => {
+      const dynamicTotal = 302;
+      const makeRows = (count: number) =>
+        Array.from({ length: count }, (_, i) => ({
+          product_id: i + 1,
+          en_food_name: `Roll ${i + 1}`,
+          ar_food_name: `رول ${i + 1}`,
+          category_en_name: 'Maki',
+          pieces: [4, 8],
+          limit_enabled: false,
+          limit_count: null,
+          is_excluded: false,
+        }));
+
+      comboServiceSpy.getItemLimits.and.callFake((_id, params) => {
+        const perPage = params?.per_page ?? 10;
+        return of({
+          items: makeRows(Math.min(perPage, dynamicTotal)),
+          pagination: {
+            current_page: 1,
+            per_page: perPage,
+            total: dynamicTotal,
+            last_page: Math.ceil(dynamicTotal / perPage),
+          },
+        });
+      });
+
+      const f = TestBed.createComponent(CItemLimitsComponent);
+      const comp = f.componentInstance;
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+
+      expect(comp.paginationOptions).toEqual([10, 50, 100, 200, dynamicTotal]);
+
+      const dd = f.nativeElement.querySelector('.p-paginator-rpp-options') as HTMLElement;
+      dd.click();
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+
+      const items = Array.from(document.body.querySelectorAll('.p-dropdown-panel .p-dropdown-item')) as HTMLElement[];
+      const lastItem = items.find((el) => el.textContent?.trim() === String(dynamicTotal));
+      expect(lastItem).toBeDefined();
+      lastItem!.click();
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+
+      expect(comp.rowsPerPage).toBe(dynamicTotal);
+      expect(comp.rows.length).toBe(dynamicTotal);
+      f.destroy();
     });
   });
 

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -113,6 +113,7 @@ export class CItemLimitsComponent implements OnInit {
   private readonly confirmationService = inject(ConfirmationService);
   private readonly ngxSpinnerService = inject(NgxSpinnerService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   comboId = '';
   combo: IComboSummary | null = null;
@@ -134,6 +135,7 @@ export class CItemLimitsComponent implements OnInit {
   currentPage = 1;
   rowsPerPage = 10;
   tableFirst = 0;
+  paginationOptions: number[] = [10];
 
   // Bulk apply checkbox
   applyToType = false;
@@ -193,7 +195,9 @@ export class CItemLimitsComponent implements OnInit {
     this.rows = [];
     this.totalRecords = 0;
     this.currentPage = 1;
+    this.rowsPerPage = 10;
     this.tableFirst = 0;
+    this.paginationOptions = [10];
     this.searchTerm = '';
     this.selectedCategoryId = null;
     this.selectedFilter = 'all';
@@ -242,6 +246,7 @@ export class CItemLimitsComponent implements OnInit {
                   summary: 'Error',
                   detail: this.loadError,
                 });
+                this.cdr.markForCheck();
                 return EMPTY;
               })
             )
@@ -259,11 +264,69 @@ export class CItemLimitsComponent implements OnInit {
 
         const rawRows =
           response.items ?? response.products ?? response.limits ?? response.data ?? [];
+        const apiTotal = Number(response.pagination?.total ?? response.total);
         this.totalRecords =
-          response.pagination?.total ?? response.total ?? rawRows.length;
+          Number.isFinite(apiTotal) && apiTotal >= 0
+            ? Math.floor(apiTotal)
+            : rawRows.length;
+
+        const apiCurrentPage = Number(response.pagination?.current_page);
+        if (Number.isFinite(apiCurrentPage) && apiCurrentPage >= 1) {
+          this.currentPage = Math.floor(apiCurrentPage);
+        }
+
+        this.updatePaginationOptions();
 
         this.rows = rawRows.map((row) => this.hydrateRow(row));
+        this.cdr.markForCheck();
       });
+  }
+
+  private updatePaginationOptions(): void {
+    if (this.totalRecords <= 0) {
+      this.rowsPerPage = 10;
+      this.currentPage = 1;
+      this.tableFirst = 0;
+      this.paginationOptions = [10];
+      return;
+    }
+
+    if (this.rowsPerPage <= 0) {
+      this.rowsPerPage = Math.min(10, this.totalRecords);
+    } else if (this.rowsPerPage > this.totalRecords) {
+      this.rowsPerPage = this.totalRecords;
+    }
+
+    const maxPage = Math.max(1, Math.ceil(this.totalRecords / this.rowsPerPage));
+    if (this.currentPage > maxPage) {
+      this.currentPage = maxPage;
+    }
+    this.tableFirst = (this.currentPage - 1) * this.rowsPerPage;
+
+    this.paginationOptions = this.buildPaginationOptions(this.totalRecords, this.rowsPerPage);
+  }
+
+  private buildPaginationOptions(total: number, activeRows: number): number[] {
+    if (total <= 0) {
+      return [10];
+    }
+
+    const standardSteps = [10, 50, 100, 200, 500, 1000];
+    const optionsSet = new Set<number>(standardSteps.filter((step) => step < total));
+
+    let nextStep = 2000;
+    while (nextStep < total) {
+      optionsSet.add(nextStep);
+      nextStep = nextStep === 2000 ? 5000 : nextStep * 2;
+    }
+
+    if (activeRows > 0 && activeRows < total) {
+      optionsSet.add(activeRows);
+    }
+
+    const options = Array.from(optionsSet).sort((a, b) => a - b);
+    options.push(total);
+    return options;
   }
 
   private fetchComboFallback(): void {
@@ -387,7 +450,9 @@ export class CItemLimitsComponent implements OnInit {
 
   onFilterChange(): void {
     this.currentPage = 1;
+    this.rowsPerPage = 10;
     this.tableFirst = 0;
+    this.paginationOptions = [10];
     this.loadTrigger$.next();
   }
 

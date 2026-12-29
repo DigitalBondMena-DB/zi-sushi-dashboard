@@ -1,5 +1,5 @@
 import { CommonModule, CurrencyPipe } from '@angular/common';
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormBuilder,
@@ -71,6 +71,7 @@ export class ACombosAllComponent implements OnInit {
   private readonly messageService = inject(MessageService);
   private readonly ngxSpinnerService = inject(NgxSpinnerService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   combos: ComboData[] = [];
   filteredCombos: ComboData[] = [];
@@ -160,16 +161,29 @@ export class ACombosAllComponent implements OnInit {
         finalize(() => {
           this.isInitialLoading = false;
           this.isTableLoading = false;
+          this.cdr.markForCheck();
         }),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: (response) => {
           this.combos = response?.combos?.data ?? [];
-          this.totalRecords = response?.combos?.total ?? this.combos.length;
-          this.currentPage = response?.combos?.current_page ?? this.currentPage;
+
+          const apiTotal = Number(response?.combos?.total);
+          this.totalRecords =
+            Number.isFinite(apiTotal) && apiTotal >= 0
+              ? Math.floor(apiTotal)
+              : this.combos.length;
+
+          const apiCurrentPage = Number(response?.combos?.current_page);
+          this.currentPage =
+            Number.isFinite(apiCurrentPage) && apiCurrentPage >= 1
+              ? Math.floor(apiCurrentPage)
+              : this.currentPage;
+
           this.updatePaginationOptions();
           this.applyFilters();
+          this.cdr.markForCheck();
         },
         error: (err) => {
           this.loadError = extractApiErrorMessage(err, 'Failed to load combos. Please try again.');
@@ -178,6 +192,7 @@ export class ACombosAllComponent implements OnInit {
             summary: 'Error',
             detail: this.loadError,
           });
+          this.cdr.markForCheck();
         },
       });
   }
@@ -209,14 +224,49 @@ export class ACombosAllComponent implements OnInit {
 
   private updatePaginationOptions(): void {
     if (this.totalRecords <= 0) {
+      this.rowsPerPage = 10;
+      this.currentPage = 1;
+      this.first = 0;
       this.paginationOptions = [10];
       return;
     }
 
-    const baseOptions = [10, 50, 100, 150];
-    const options = baseOptions.filter((opt) => opt < this.totalRecords);
-    options.push(this.totalRecords);
-    this.paginationOptions = options;
+    if (this.rowsPerPage <= 0) {
+      this.rowsPerPage = Math.min(10, this.totalRecords);
+    } else if (this.rowsPerPage > this.totalRecords) {
+      this.rowsPerPage = this.totalRecords;
+    }
+
+    const maxPage = Math.max(1, Math.ceil(this.totalRecords / this.rowsPerPage));
+    if (this.currentPage > maxPage) {
+      this.currentPage = maxPage;
+    }
+    this.first = (this.currentPage - 1) * this.rowsPerPage;
+
+    this.paginationOptions = this.buildPaginationOptions(this.totalRecords, this.rowsPerPage);
+  }
+
+  private buildPaginationOptions(total: number, activeRows: number): number[] {
+    if (total <= 0) {
+      return [10];
+    }
+
+    const standardSteps = [10, 50, 100, 200, 500, 1000];
+    const optionsSet = new Set<number>(standardSteps.filter((step) => step < total));
+
+    let nextStep = 2000;
+    while (nextStep < total) {
+      optionsSet.add(nextStep);
+      nextStep = nextStep === 2000 ? 5000 : nextStep * 2;
+    }
+
+    if (activeRows > 0 && activeRows < total) {
+      optionsSet.add(activeRows);
+    }
+
+    const options = Array.from(optionsSet).sort((a, b) => a - b);
+    options.push(total);
+    return options;
   }
 
   private sortFilteredCombos(): void {
@@ -410,6 +460,13 @@ export class ACombosAllComponent implements OnInit {
               ? 'Combo updated successfully.'
               : 'Combo created successfully.',
           });
+
+          if (!this.isEditing && this.totalRecords > 0 && this.rowsPerPage === this.totalRecords) {
+            this.rowsPerPage = this.totalRecords + 1;
+            this.currentPage = 1;
+            this.first = 0;
+          }
+
           this.fetchCombos(false);
         },
         error: (err) => {

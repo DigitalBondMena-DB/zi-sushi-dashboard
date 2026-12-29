@@ -21,11 +21,12 @@
   <div class="mb-3 flex flex-wrap justify-between items-center gap-3">
     <div class="flex flex-wrap items-center gap-3">
       <p-dropdown [options]="categoryOptions" [(ngModel)]="selectedCategoryId" optionLabel="label" optionValue="value"
-        placeholder="All Categories" [filter]="true" filterBy="label" [showClear]="true" (onChange)="onFilterChange()">
+        placeholder="All Categories" [filter]="true" filterBy="label" [showClear]="true" appendTo="body"
+        (onChange)="onFilterChange()">
       </p-dropdown>
 
       <p-dropdown [options]="filterOptions" [(ngModel)]="selectedFilter" optionLabel="label" optionValue="value"
-        (onChange)="onFilterChange()">
+        appendTo="body" (onChange)="onFilterChange()">
       </p-dropdown>
 
       <button pButton type="button" label="Add New Items" icon="pi pi-plus" class="add-items-btn px-4"
@@ -67,7 +68,8 @@
   </div>
   <!-- Item Limits Table -->
   <p-table [value]="rows" [lazy]="true" [loading]="isTableLoading" [paginator]="totalRecords > 0" [first]="tableFirst"
-    [rows]="rowsPerPage" [totalRecords]="totalRecords" [rowsPerPageOptions]="[10, 25, 50, 100]"
+    [rows]="rowsPerPage" [totalRecords]="totalRecords" [rowsPerPageOptions]="paginationOptions"
+    paginatorDropdownAppendTo="body"
     [showCurrentPageReport]="true" currentPageReportTemplate="Showing {first} to {last} of {totalRecords} items"
     [sortField]="sortBy" [sortOrder]="sortDir === 'asc' ? 1 : -1" (onLazyLoad)="onLazyLoad($event)"
     [rowTrackBy]="trackByProductId" responsiveLayout="scroll">
@@ -132,7 +134,8 @@
 
         <td class="text-center">
           <div class="flex flex-col items-center">
-            <input type="text" inputmode="numeric" pInputText class="limit-number-input"
+            <input type="text" inputmode="numeric" class="p-inputtext p-component limit-number-input"
+              [class.p-filled]="row.limit_input.length > 0"
               [class.input-invalid]="row.validation_error" [disabled]="!row.limit_enabled || isSaving"
               [placeholder]="row.limit_enabled ? '1' : 'Unlimited'" [value]="row.limit_input"
               (keydown)="onLimitKeyDown($event)" (input)="onLimitInput($event, row)" />
